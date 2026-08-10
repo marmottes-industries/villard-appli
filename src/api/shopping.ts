@@ -8,6 +8,7 @@ export interface ShoppingItem {
   quantity: number;
   purchased: boolean;
   category: string;
+  property: string; // IRI '/api/properties/{id}'
 }
 
 export interface ShoppingCreatePayload {
@@ -15,12 +16,14 @@ export interface ShoppingCreatePayload {
   quantity: number;
   purchased?: boolean;
   category: string;
+  property: string;
 }
 
-export type ShoppingUpdatePayload = Partial<ShoppingCreatePayload>;
+export type ShoppingUpdatePayload = Partial<Omit<ShoppingCreatePayload, 'property'>>;
 
 export const shoppingApi = {
-  list: () => apiClient.get<ShoppingItem[]>('/api/shopping_items'),
+  list: (property?: string | null) =>
+    apiClient.get<ShoppingItem[]>('/api/shopping_items', { params: property ? { property } : undefined }),
   create: (payload: ShoppingCreatePayload) =>
     apiClient.post<ShoppingItem>('/api/shopping_items', payload),
   update: (id: number, payload: ShoppingUpdatePayload) =>

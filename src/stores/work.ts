@@ -6,31 +6,45 @@ import {
   type WorkCreatePayload,
   type WorkUpdatePayload,
 } from '@/src/api/work';
+import { useProperties } from '@/src/stores/properties';
 import type { AsyncState } from './occupations';
 
+/** Le logement actif est ajouté par le store : les écrans n'ont pas à le porter. */
+export type WorkCreateInput = Omit<WorkCreatePayload, 'property'>;
+
 export function useWork() {
+  const { activePropertyIri } = useProperties();
   const [items, setItems] = useState<Work[]>([]);
   const [state, setState] = useState<AsyncState>('idle');
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
   const fetchAll = useCallback(async () => {
+    // Aucun logement actif (pas encore hydraté, ou utilisateur sans logement) :
+    // on ne lance aucun appel, l'écran affiche son état vide.
+    if (!activePropertyIri) {
+      setItems([]);
+      setState('idle');
+      setErrorMessage(null);
+      return;
+    }
     setState('loading');
     setErrorMessage(null);
     try {
-      const { data } = await worksApi.list();
+      const { data } = await worksApi.list(activePropertyIri);
       setItems(data);
       setState('success');
     } catch (err) {
       setState('error');
       setErrorMessage(formatError(err));
     }
-  }, []);
+  }, [activePropertyIri]);
 
-  const create = useCallback(async (payload: WorkCreatePayload) => {
-    const { data } = await worksApi.create(payload);
+  const create = useCallback(async (payload: WorkCreateInput) => {
+    if (!activePropertyIri) throw new Error('Aucun logement actif.');
+    const { data } = await worksApi.create({ ...payload, property: activePropertyIri });
     setItems((prev) => [data, ...prev]);
     return data;
-  }, []);
+  }, [activePropertyIri]);
 
   const update = useCallback(async (id: number, payload: WorkUpdatePayload) => {
     const { data } = await worksApi.update(id, payload);
@@ -43,6 +57,7 @@ export function useWork() {
     setItems((prev) => prev.filter((w) => w.id !== id));
   }, []);
 
+  // Recharge au montage et à chaque bascule de logement.
   useEffect(() => {
     fetchAll();
   }, [fetchAll]);

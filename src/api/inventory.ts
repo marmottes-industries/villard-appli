@@ -12,6 +12,7 @@ export interface InventoryItem {
   location: string | null;
   note: string | null;
   category: string; // IRI category
+  property: string; // IRI '/api/properties/{id}'
 }
 
 export interface InventoryCreatePayload {
@@ -21,12 +22,14 @@ export interface InventoryCreatePayload {
   location?: string | null;
   note?: string | null;
   category: string;
+  property: string;
 }
 
-export type InventoryUpdatePayload = Partial<InventoryCreatePayload>;
+export type InventoryUpdatePayload = Partial<Omit<InventoryCreatePayload, 'property'>>;
 
 export const inventoryApi = {
-  list: () => apiClient.get<InventoryItem[]>('/api/inventory_items'),
+  list: (property?: string | null) =>
+    apiClient.get<InventoryItem[]>('/api/inventory_items', { params: property ? { property } : undefined }),
   create: (payload: InventoryCreatePayload) =>
     apiClient.post<InventoryItem>('/api/inventory_items', payload),
   update: (id: number, payload: InventoryUpdatePayload) =>

@@ -8,6 +8,7 @@ export interface Occupation {
   endDate: string;
   notes?: string;
   occupant: string; // IRI '/api/users/{id}'
+  property: string; // IRI '/api/properties/{id}'
 }
 
 export interface OccupationCreatePayload {
@@ -15,6 +16,7 @@ export interface OccupationCreatePayload {
   endDate: string;
   notes?: string;
   occupant: string;
+  property: string;
 }
 
 export interface OccupationUpdatePayload {
@@ -25,7 +27,8 @@ export interface OccupationUpdatePayload {
 }
 
 export const occupationsApi = {
-  list: () => apiClient.get<Occupation[]>('/api/occupations'),
+  list: (property?: string | null) =>
+    apiClient.get<Occupation[]>('/api/occupations', { params: property ? { property } : undefined }),
   create: (payload: OccupationCreatePayload) =>
     apiClient.post<Occupation>('/api/occupations', payload),
   update: (id: number, payload: OccupationUpdatePayload) =>

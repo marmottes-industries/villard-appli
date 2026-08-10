@@ -1,4 +1,5 @@
 import { apiClient } from './client';
+import type { PropertyMembership } from './properties';
 
 export interface LoginPayload {
   username: string;
@@ -21,6 +22,12 @@ export interface User {
   username: string;
   email?: string | null;
   roles: string[];
+  /**
+   * Logements de l'utilisateur, avec son rôle local dans chacun. Le logement est
+   * embarqué (pas une IRI) : c'est tout ce qu'il faut pour amorcer le sélecteur.
+   * Absent des builds d'API antérieurs au multi-logements — d'où l'optionnalité.
+   */
+  memberships?: PropertyMembership[];
 }
 
 export const authApi = {

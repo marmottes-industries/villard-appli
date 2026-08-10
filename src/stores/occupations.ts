@@ -6,32 +6,46 @@ import {
   type OccupationCreatePayload,
   type OccupationUpdatePayload,
 } from '@/src/api/occupations';
+import { useProperties } from '@/src/stores/properties';
 
 export type AsyncState = 'idle' | 'loading' | 'error' | 'success';
 
+/** Le logement actif est ajouté par le store : les écrans n'ont pas à le porter. */
+export type OccupationCreateInput = Omit<OccupationCreatePayload, 'property'>;
+
 export function useOccupations() {
+  const { activePropertyIri } = useProperties();
   const [items, setItems] = useState<Occupation[]>([]);
   const [state, setState] = useState<AsyncState>('idle');
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
   const fetchAll = useCallback(async () => {
+    // Aucun logement actif (pas encore hydraté, ou utilisateur sans logement) :
+    // on ne lance aucun appel, l'écran affiche son état vide.
+    if (!activePropertyIri) {
+      setItems([]);
+      setState('idle');
+      setErrorMessage(null);
+      return;
+    }
     setState('loading');
     setErrorMessage(null);
     try {
-      const { data } = await occupationsApi.list();
+      const { data } = await occupationsApi.list(activePropertyIri);
       setItems(data);
       setState('success');
     } catch (err) {
       setState('error');
       setErrorMessage(formatError(err));
     }
-  }, []);
+  }, [activePropertyIri]);
 
-  const create = useCallback(async (payload: OccupationCreatePayload) => {
-    const { data } = await occupationsApi.create(payload);
+  const create = useCallback(async (payload: OccupationCreateInput) => {
+    if (!activePropertyIri) throw new Error('Aucun logement actif.');
+    const { data } = await occupationsApi.create({ ...payload, property: activePropertyIri });
     setItems((prev) => [...prev, data]);
     return data;
-  }, []);
+  }, [activePropertyIri]);
 
   const update = useCallback(async (id: number, payload: OccupationUpdatePayload) => {
     const { data } = await occupationsApi.update(id, payload);
@@ -44,6 +58,7 @@ export function useOccupations() {
     setItems((prev) => prev.filter((o) => o.id !== id));
   }, []);
 
+  // Recharge au montage et à chaque bascule de logement.
   useEffect(() => {
     fetchAll();
   }, [fetchAll]);
