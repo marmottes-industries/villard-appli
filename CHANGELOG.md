@@ -7,6 +7,22 @@ et ce projet suit le [Semantic Versioning](https://semver.org/lang/fr/).
 
 ## [Non publié]
 
+## [1.4.0] - 2026-08-10
+
+### Ajouté
+
+- **Multi-logements** : l'application gère plusieurs logements. Le logement actif est
+  mémorisé sur l'appareil et pilote planning, inventaire, courses, notes, travaux et météo.
+- **Sélecteur de logement** accessible depuis la pastille utilisateur, masqué quand on
+  n'est membre que d'un seul logement — son nom remplace alors le libellé figé.
+- **État vide « aucun logement »** dans tous les onglets, sans aucun appel réseau.
+
+### Modifié
+
+- Les lectures métier envoient `?property=` et les créations le champ `property`.
+- **Météo** : les points suivis sont désormais `main` (le logement) et `secondary`
+  (point d'altitude optionnel) ; un logement sans point secondaire n'en affiche qu'un.
+
 ## [1.3.0] - 2026-06-22
 
 ### Added
