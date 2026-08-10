@@ -4,6 +4,7 @@ import { Card, Text } from '@/src/components/ui';
 import { Icon } from '@/src/components/icons/Icon';
 import { colors, spacing, radii } from '@/src/theme';
 import { useWeather } from '@/src/stores/weather';
+import type { LocationKey } from '@/src/api/weather';
 import { weatherMeta, aqiMeta } from '@/src/lib/weatherMeta';
 import { fmtISO, parseISO, todayMidday } from '@/src/lib/dates';
 import type { Occupation } from '@/src/api/occupations';
@@ -18,8 +19,11 @@ type Props = {
 export function WeatherCard({ occupations }: Props) {
   const weather = useWeather();
   const todayISO = fmtISO(todayMidday());
-  // Selected location ('villard' by default — the apartment).
-  const [selectedKey, setSelectedKey] = useState('villard');
+  // Point météo sélectionné. `null` = celui par défaut, c'est-à-dire le premier
+  // renvoyé (`main`, le logement). Ne jamais présumer qu'une clé donnée existe :
+  // un logement sans point secondaire ne renvoie qu'une entrée, et la sélection
+  // retombe alors d'elle-même sur le premier point après une bascule.
+  const [selectedKey, setSelectedKey] = useState<LocationKey | null>(null);
 
   const isDuringStay = useMemo(() => {
     // ISO 'YYYY-MM-DD' compares correctly as a string; inclusive of arrival/departure.

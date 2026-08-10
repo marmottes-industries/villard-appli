@@ -7,6 +7,8 @@ import { colors, spacing, radii } from '@/src/theme';
 import { useWork } from '@/src/stores/work';
 import { useUsers } from '@/src/stores/users';
 import { useAuth } from '@/src/stores/auth';
+import { useProperties, usePropertyGate } from '@/src/stores/properties';
+import { PropertyEmptyState } from '@/src/components/PropertyEmptyState';
 import { resolveUser } from '@/src/lib/occupants';
 import { WorkCard } from '@/src/components/work/WorkCard';
 import { WorkModal, type ModalInitial, type WorkSavePayload } from '@/src/components/work/WorkModal';
@@ -25,6 +27,8 @@ export default function TravauxScreen() {
   const works = useWork();
   const users = useUsers();
   const { user } = useAuth();
+  const { activeProperty, isMulti } = useProperties();
+  const propertyGate = usePropertyGate();
 
   const isAdmin = user?.roles.includes('ROLE_ADMIN') ?? false;
   const currentUserIri = useMemo(() => {
@@ -183,10 +187,17 @@ export default function TravauxScreen() {
   const canDeleteCurrent =
     modalInitial?.mode === 'edit' ? canEdit(modalInitial.work) : false;
 
+  const propertyLabel = activeProperty?.name ?? 'Le chalet';
+
+  // Aucun logement rattaché : état vide explicite, et surtout aucun appel métier.
+  if (propertyGate !== 'ready') {
+    return <PropertyEmptyState eyebrow={propertyLabel} title="Travaux" pending={propertyGate === 'pending'} />;
+  }
+
   return (
     <Screen onRefresh={retry}>
       <View style={styles.head}>
-        <Text variant="eyebrow">Le chalet</Text>
+        <Text variant="eyebrow">{propertyLabel}</Text>
         <Text variant="h1" style={{ marginTop: spacing.xxs }}>Travaux</Text>
         <Text variant="small" color={colors.ink3} style={{ marginTop: spacing.xxs }}>
           Bricolage et prestations à faire
@@ -329,6 +340,7 @@ export default function TravauxScreen() {
       </View>
 
       <WorkModal
+        propertyName={isMulti ? activeProperty?.name : null}
         open={modalOpen}
         initial={modalInitial}
         canDelete={canDeleteCurrent}

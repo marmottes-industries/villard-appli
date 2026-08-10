@@ -7,6 +7,8 @@ import { colors, spacing, radii } from '@/src/theme';
 import { useInventory } from '@/src/stores/inventory';
 import { useCategories, type DisplayCategory } from '@/src/stores/categories';
 import { useAuth } from '@/src/stores/auth';
+import { useProperties, usePropertyGate } from '@/src/stores/properties';
+import { PropertyEmptyState } from '@/src/components/PropertyEmptyState';
 import { InventoryItemModal, type ModalInitial } from '@/src/components/inventory/InventoryItemModal';
 import type { InventoryItem, InvState } from '@/src/api/inventory';
 
@@ -30,6 +32,8 @@ export default function InventaireScreen() {
   const inventory = useInventory();
   const categories = useCategories();
   const { user } = useAuth();
+  const { activeProperty, isMulti } = useProperties();
+  const propertyGate = usePropertyGate();
   const isAdmin = user?.roles.includes('ROLE_ADMIN') ?? false;
 
   const [cat, setCat] = useState<CatFilter>('all');
@@ -126,10 +130,17 @@ export default function InventaireScreen() {
     await Promise.all([inventory.fetchAll(), categories.fetchAll()]);
   }
 
+  const propertyLabel = activeProperty?.name ?? "Suivi d'inventaire";
+
+  // Aucun logement rattaché : état vide explicite, et surtout aucun appel métier.
+  if (propertyGate !== 'ready') {
+    return <PropertyEmptyState eyebrow={propertyLabel} title="Inventaire" pending={propertyGate === 'pending'} />;
+  }
+
   return (
     <Screen onRefresh={retry}>
       <View style={styles.head}>
-        <Text variant="eyebrow">Suivi d&apos;inventaire</Text>
+        <Text variant="eyebrow">{propertyLabel}</Text>
         <Text variant="h1" style={{ marginTop: spacing.xxs }}>Inventaire</Text>
       </View>
 
@@ -283,6 +294,7 @@ export default function InventaireScreen() {
       </View>
 
       <InventoryItemModal
+        propertyName={isMulti ? activeProperty?.name : null}
         open={modalOpen}
         initial={modalInitial}
         categories={categories.items}

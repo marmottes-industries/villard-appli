@@ -6,6 +6,8 @@ import { Avatar, Text } from '@/src/components/ui';
 import { Icon } from '@/src/components/icons/Icon';
 import { colors, occupantPalette, radii, shadows, spacing } from '@/src/theme';
 import { useAuth } from '@/src/stores/auth';
+import { useProperties } from '@/src/stores/properties';
+import { PropertySwitcher } from '@/src/components/PropertySwitcher';
 import { idFromIri } from '@/src/api/users';
 
 function initials(name: string): string {
@@ -21,9 +23,11 @@ function initials(name: string): string {
 
 export function UserPill() {
   const { user, logout } = useAuth();
+  const { activeProperty, isMulti } = useProperties();
   const insets = useSafeAreaInsets();
   const router = useRouter();
   const [open, setOpen] = useState(false);
+  const [switcherOpen, setSwitcherOpen] = useState(false);
 
   const { short, color } = useMemo(() => {
     if (!user) return { short: '?', color: colors.ink3 };
@@ -42,6 +46,11 @@ export function UserPill() {
   function handleAbout() {
     setOpen(false);
     router.push('/apropos');
+  }
+
+  function handleSwitchProperty() {
+    setOpen(false);
+    setSwitcherOpen(true);
   }
 
   const top = insets.top + spacing.sm;
@@ -79,6 +88,38 @@ export function UserPill() {
                 </Text>
               </View>
             </View>
+            {activeProperty ? (
+              <>
+                <View style={styles.sep} />
+                {/* En mono-logement, le nom remplace simplement le libellé de marque :
+                    pas de sélecteur encombrant. */}
+                {isMulti ? (
+                  <Pressable
+                    onPress={handleSwitchProperty}
+                    style={({ pressed }) => [styles.action, pressed && { backgroundColor: colors.card3 }]}
+                  >
+                    <Icon name="pin" size={18} color={colors.forest} />
+                    <View style={{ flex: 1, minWidth: 0 }}>
+                      <Text variant="eyebrow" color={colors.ink3}>Logement</Text>
+                      <Text variant="body" weight="600" numberOfLines={1}>
+                        {activeProperty.name}
+                      </Text>
+                    </View>
+                    <Icon name="chevR" size={16} color={colors.ink3} />
+                  </Pressable>
+                ) : (
+                  <View style={styles.action}>
+                    <Icon name="pin" size={18} color={colors.forest} />
+                    <View style={{ flex: 1, minWidth: 0 }}>
+                      <Text variant="eyebrow" color={colors.ink3}>Logement</Text>
+                      <Text variant="body" weight="600" numberOfLines={1}>
+                        {activeProperty.name}
+                      </Text>
+                    </View>
+                  </View>
+                )}
+              </>
+            ) : null}
             <View style={styles.sep} />
             <Pressable
               onPress={handleAbout}
@@ -101,6 +142,8 @@ export function UserPill() {
           </Pressable>
         </Pressable>
       </Modal>
+
+      <PropertySwitcher open={switcherOpen} onClose={() => setSwitcherOpen(false)} />
     </>
   );
 }

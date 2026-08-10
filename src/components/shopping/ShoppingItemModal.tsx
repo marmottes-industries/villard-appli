@@ -18,6 +18,8 @@ type Props = {
   initial: ModalInitial | null;
   categories: DisplayCategory[];
   canDelete: boolean;
+  /** Nom du logement visé par la création, affiché quand l'utilisateur en a plusieurs. */
+  propertyName?: string | null;
   submitting?: boolean;
   errorMessage?: string | null;
   onClose: () => void;
@@ -32,7 +34,7 @@ type Props = {
 };
 
 export function ShoppingItemModal({
-  open, initial, categories, canDelete, submitting, errorMessage,
+  open, initial, categories, canDelete, propertyName, submitting, errorMessage,
   onClose, onSubmit, onRemove,
 }: Props) {
   const [name, setName] = useState('');
@@ -98,6 +100,11 @@ export function ShoppingItemModal({
             <Text variant="h3" style={{ marginTop: 2 }}>
               {mode === 'create' ? 'Nouvel article' : "Modifier l'article"}
             </Text>
+            {propertyName && mode === 'create' ? (
+              <Text variant="small" color={colors.ink3} numberOfLines={1}>
+                {propertyName}
+              </Text>
+            ) : null}
           </View>
           <View style={styles.headerBtn} />
         </View>

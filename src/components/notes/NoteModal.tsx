@@ -16,6 +16,8 @@ type Props = {
   open: boolean;
   initial: ModalInitial | null;
   canDelete: boolean;
+  /** Nom du logement visé par la création, affiché quand l'utilisateur en a plusieurs. */
+  propertyName?: string | null;
   submitting?: boolean;
   errorMessage?: string | null;
   onClose: () => void;
@@ -24,7 +26,7 @@ type Props = {
 };
 
 export function NoteModal({
-  open, initial, canDelete, submitting, errorMessage,
+  open, initial, canDelete, propertyName, submitting, errorMessage,
   onClose, onSubmit, onRemove,
 }: Props) {
   const [title, setTitle] = useState('');
@@ -75,6 +77,11 @@ export function NoteModal({
             <Text variant="h3" style={{ marginTop: 2 }}>
               {mode === 'create' ? 'Nouvelle note' : 'Modifier la note'}
             </Text>
+            {propertyName && mode === 'create' ? (
+              <Text variant="small" color={colors.ink3} numberOfLines={1}>
+                {propertyName}
+              </Text>
+            ) : null}
           </View>
           <View style={styles.headerBtn} />
         </View>

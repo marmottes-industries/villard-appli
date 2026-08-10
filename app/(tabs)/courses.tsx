@@ -7,6 +7,8 @@ import { colors, spacing, radii } from '@/src/theme';
 import { useShopping } from '@/src/stores/shopping';
 import { useCategories, type DisplayCategory } from '@/src/stores/categories';
 import { useAuth } from '@/src/stores/auth';
+import { useProperties, usePropertyGate } from '@/src/stores/properties';
+import { PropertyEmptyState } from '@/src/components/PropertyEmptyState';
 import { ShoppingItemModal, type ModalInitial } from '@/src/components/shopping/ShoppingItemModal';
 import type { ShoppingItem } from '@/src/api/shopping';
 
@@ -23,6 +25,8 @@ export default function CoursesScreen() {
   const shopping = useShopping();
   const categories = useCategories();
   const { user } = useAuth();
+  const { activeProperty, isMulti } = useProperties();
+  const propertyGate = usePropertyGate();
   const isAdmin = user?.roles.includes('ROLE_ADMIN') ?? false;
 
   const [cat, setCat] = useState<CatFilter>('all');
@@ -151,10 +155,17 @@ export default function CoursesScreen() {
     await Promise.all([shopping.fetchAll(), categories.fetchAll()]);
   }
 
+  const propertyLabel = activeProperty?.name ?? 'Liste & ravitaillement';
+
+  // Aucun logement rattaché : état vide explicite, et surtout aucun appel métier.
+  if (propertyGate !== 'ready') {
+    return <PropertyEmptyState eyebrow={propertyLabel} title="Courses" pending={propertyGate === 'pending'} />;
+  }
+
   return (
     <Screen onRefresh={retry}>
       <View style={styles.head}>
-        <Text variant="eyebrow">Liste & ravitaillement</Text>
+        <Text variant="eyebrow">{propertyLabel}</Text>
         <Text variant="h1" style={{ marginTop: spacing.xxs }}>Courses</Text>
       </View>
 
@@ -332,6 +343,7 @@ export default function CoursesScreen() {
       </View>
 
       <ShoppingItemModal
+        propertyName={isMulti ? activeProperty?.name : null}
         open={modalOpen}
         initial={modalInitial}
         categories={categories.items}

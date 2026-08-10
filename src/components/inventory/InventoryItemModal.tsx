@@ -31,6 +31,8 @@ type Props = {
   initial: ModalInitial | null;
   categories: DisplayCategory[];
   canDelete: boolean;
+  /** Nom du logement visé par la création, affiché quand l'utilisateur en a plusieurs. */
+  propertyName?: string | null;
   submitting?: boolean;
   errorMessage?: string | null;
   onClose: () => void;
@@ -51,6 +53,7 @@ export function InventoryItemModal({
   initial,
   categories,
   canDelete,
+  propertyName,
   submitting,
   errorMessage,
   onClose,
@@ -128,6 +131,11 @@ export function InventoryItemModal({
             <Text variant="h3" style={{ marginTop: 2 }}>
               {mode === 'create' ? 'Nouvel article' : "Modifier l'article"}
             </Text>
+            {propertyName && mode === 'create' ? (
+              <Text variant="small" color={colors.ink3} numberOfLines={1}>
+                {propertyName}
+              </Text>
+            ) : null}
           </View>
           <View style={styles.headerBtn} />
         </View>

@@ -50,6 +50,8 @@ type Props = {
   open: boolean;
   initial: ModalInitial | null;
   canDelete: boolean;
+  /** Nom du logement visé par la création, affiché quand l'utilisateur en a plusieurs. */
+  propertyName?: string | null;
   submitting?: boolean;
   errorMessage?: string | null;
   onClose: () => void;
@@ -69,6 +71,7 @@ export function WorkModal({
   open,
   initial,
   canDelete,
+  propertyName,
   submitting,
   errorMessage,
   onClose,
@@ -164,6 +167,11 @@ export function WorkModal({
             <Text variant="h3" style={{ marginTop: 2 }}>
               {mode === 'create' ? 'Nouveau travail' : 'Modifier le travail'}
             </Text>
+            {propertyName && mode === 'create' ? (
+              <Text variant="small" color={colors.ink3} numberOfLines={1}>
+                {propertyName}
+              </Text>
+            ) : null}
           </View>
           <View style={styles.headerBtn} />
         </View>

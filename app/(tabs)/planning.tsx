@@ -7,6 +7,8 @@ import { colors, spacing, radii } from '@/src/theme';
 import { useOccupations } from '@/src/stores/occupations';
 import { useUsers } from '@/src/stores/users';
 import { useAuth } from '@/src/stores/auth';
+import { useProperties, usePropertyGate } from '@/src/stores/properties';
+import { PropertyEmptyState } from '@/src/components/PropertyEmptyState';
 import { resolveUser } from '@/src/lib/occupants';
 import {
   MONTHS,
@@ -28,6 +30,8 @@ export default function PlanningScreen() {
   const occupations = useOccupations();
   const users = useUsers();
   const { user } = useAuth();
+  const { activeProperty, isMulti } = useProperties();
+  const propertyGate = usePropertyGate();
 
   const [formOpen, setFormOpen] = useState(false);
   const [formInitial, setFormInitial] = useState<FormInitial | null>(null);
@@ -143,12 +147,19 @@ export default function PlanningScreen() {
     await Promise.all([occupations.fetchAll(), users.fetchAll()]);
   };
 
+  const propertyLabel = activeProperty?.name ?? "Planning d'occupation";
+
+  // Aucun logement rattaché : état vide explicite, et surtout aucun appel métier.
+  if (propertyGate !== 'ready') {
+    return <PropertyEmptyState eyebrow={propertyLabel} title="Séjours" pending={propertyGate === 'pending'} />;
+  }
+
   return (
     <Screen onRefresh={handleRefresh}>
       <View style={styles.head}>
         <View style={styles.headRow}>
           <View style={{ flex: 1 }}>
-            <Text variant="eyebrow">Planning d&apos;occupation</Text>
+            <Text variant="eyebrow">{propertyLabel}</Text>
             <Text variant="h1" style={{ marginTop: spacing.xxs }}>Séjours</Text>
           </View>
           <Button
@@ -211,6 +222,7 @@ export default function PlanningScreen() {
       </View>
 
       <OccupationForm
+        propertyName={isMulti ? activeProperty?.name : null}
         open={formOpen}
         initial={formInitial}
         occupants={users.items}
