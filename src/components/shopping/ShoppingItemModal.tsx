@@ -6,6 +6,7 @@ import {
 import { Text, Card, Button } from '@/src/components/ui';
 import { Icon } from '@/src/components/icons/Icon';
 import { colors, spacing, radii } from '@/src/theme';
+import { useAccent } from '@/src/theme/useAccent';
 import type { DisplayCategory } from '@/src/stores/categories';
 import type { ShoppingItem } from '@/src/api/shopping';
 
@@ -18,6 +19,8 @@ type Props = {
   initial: ModalInitial | null;
   categories: DisplayCategory[];
   canDelete: boolean;
+  /** Nom du logement visé par la création, affiché quand l'utilisateur en a plusieurs. */
+  propertyName?: string | null;
   submitting?: boolean;
   errorMessage?: string | null;
   onClose: () => void;
@@ -32,9 +35,10 @@ type Props = {
 };
 
 export function ShoppingItemModal({
-  open, initial, categories, canDelete, submitting, errorMessage,
+  open, initial, categories, canDelete, propertyName, submitting, errorMessage,
   onClose, onSubmit, onRemove,
 }: Props) {
+  const accent = useAccent();
   const [name, setName] = useState('');
   const [quantity, setQuantity] = useState('1');
   const [purchased, setPurchased] = useState(false);
@@ -98,6 +102,11 @@ export function ShoppingItemModal({
             <Text variant="h3" style={{ marginTop: 2 }}>
               {mode === 'create' ? 'Nouvel article' : "Modifier l'article"}
             </Text>
+            {propertyName && mode === 'create' ? (
+              <Text variant="small" color={colors.ink3} numberOfLines={1}>
+                {propertyName}
+              </Text>
+            ) : null}
           </View>
           <View style={styles.headerBtn} />
         </View>
@@ -130,7 +139,7 @@ export function ShoppingItemModal({
                 <Pressable
                   key={c['@id']}
                   onPress={() => setCategory(c['@id'])}
-                  style={[styles.chip, on && styles.chipOn]}
+                  style={[styles.chip, on && { backgroundColor: accent.base, borderColor: accent.base }]}
                 >
                   <Icon name={c.icon} size={14} color={on ? '#fff' : colors.ink2} />
                   <Text variant="small" weight="600" color={on ? '#fff' : colors.ink2}>
@@ -168,7 +177,7 @@ export function ShoppingItemModal({
           </Card>
 
           <Pressable onPress={() => setPurchased((v) => !v)} style={styles.checkRow}>
-            <View style={[styles.checkbox, purchased && styles.checkboxOn]}>
+            <View style={[styles.checkbox, purchased && { backgroundColor: accent.base, borderColor: accent.base }]}>
               {purchased ? <Icon name="check" size={14} color="#fff" /> : null}
             </View>
             <Text variant="body" weight="600">Déjà acheté</Text>
@@ -234,7 +243,6 @@ const styles = StyleSheet.create({
     paddingHorizontal: spacing.md, height: 34, borderRadius: radii.pill,
     borderWidth: 1, borderColor: colors.line2, backgroundColor: colors.card,
   },
-  chipOn: { backgroundColor: colors.forest, borderColor: colors.forest },
   qtyRow: { flexDirection: 'row', alignItems: 'center', padding: spacing.sm },
   qtyBtn: {
     width: 38, height: 38, alignItems: 'center', justifyContent: 'center',
@@ -254,7 +262,6 @@ const styles = StyleSheet.create({
     borderColor: colors.line3, alignItems: 'center', justifyContent: 'center',
     backgroundColor: colors.card,
   },
-  checkboxOn: { backgroundColor: colors.forest, borderColor: colors.forest },
   errorBox: {
     flexDirection: 'row', alignItems: 'center', gap: spacing.xs,
     padding: spacing.sm, borderRadius: radii.md, backgroundColor: colors.replaceBg,

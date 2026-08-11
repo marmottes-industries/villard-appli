@@ -3,10 +3,12 @@ import { Platform, View } from 'react-native';
 import { useAuth } from '@/src/stores/auth';
 import { Icon } from '@/src/components/icons/Icon';
 import { UserPill } from '@/src/components/UserPill';
-import { accent, colors } from '@/src/theme';
+import { colors } from '@/src/theme';
+import { useAccent } from '@/src/theme/useAccent';
 
 export default function TabsLayout() {
   const { isAuthenticated } = useAuth();
+  const accent = useAccent();
   if (!isAuthenticated) return <Redirect href="/login" />;
 
   return (

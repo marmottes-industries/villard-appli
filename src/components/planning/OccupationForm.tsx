@@ -14,6 +14,7 @@ import DateTimePicker, { type DateTimePickerEvent } from '@react-native-communit
 import { Text, Card, Button, Avatar } from '@/src/components/ui';
 import { Icon } from '@/src/components/icons/Icon';
 import { colors, spacing, radii } from '@/src/theme';
+import { useAccent } from '@/src/theme/useAccent';
 import { fmtISO, parseISO, addDays } from '@/src/lib/dates';
 import type { DisplayUser } from '@/src/lib/occupants';
 import type { Occupation } from '@/src/api/occupations';
@@ -31,6 +32,8 @@ type Props = {
   currentUserIri: string | null;
   canChangeOccupant: boolean;
   canDelete: boolean;
+  /** Nom du logement visé par la création, affiché quand l'utilisateur en a plusieurs. */
+  propertyName?: string | null;
   submitting?: boolean;
   errorMessage?: string | null;
   onClose: () => void;
@@ -51,6 +54,7 @@ export function OccupationForm({
   currentUserIri,
   canChangeOccupant,
   canDelete,
+  propertyName,
   submitting,
   errorMessage,
   onClose,
@@ -62,6 +66,8 @@ export function OccupationForm({
   const [occupantIri, setOccupantIri] = useState<string>('');
   const [notes, setNotes] = useState<string>('');
   const [showPicker, setShowPicker] = useState<null | 'start' | 'end'>(null);
+
+  const accent = useAccent();
 
   const mode: FormMode = initial?.mode ?? 'create';
   const editingId = initial?.mode === 'edit' ? initial.occupation.id : null;
@@ -141,6 +147,11 @@ export function OccupationForm({
             <Text variant="h3" style={{ marginTop: 2 }}>
               {mode === 'create' ? 'Nouveau séjour' : 'Modifier le séjour'}
             </Text>
+            {propertyName && mode === 'create' ? (
+              <Text variant="small" color={colors.ink3} numberOfLines={1}>
+                {propertyName}
+              </Text>
+            ) : null}
           </View>
           <View style={styles.headerBtn} />
         </View>
@@ -200,7 +211,7 @@ export function OccupationForm({
                   value={startDate}
                   onChange={pickStart}
                   locale="fr-FR"
-                  accentColor={colors.forest}
+                  accentColor={accent.base}
                 />
               </View>
             ) : null}
@@ -220,7 +231,7 @@ export function OccupationForm({
                   minimumDate={addDays(startDate, 1)}
                   onChange={pickEnd}
                   locale="fr-FR"
-                  accentColor={colors.forest}
+                  accentColor={accent.base}
                 />
               </View>
             ) : null}
@@ -303,11 +314,12 @@ function DateRow({
   onPress: () => void;
   active: boolean;
 }) {
+  const accent = useAccent();
   return (
     <Pressable onPress={onPress} style={styles.dateRow}>
       <Text variant="label">{label}</Text>
       <View style={styles.dateValue}>
-        <Text variant="body" weight={active ? '700' : '500'} color={active ? colors.forest : colors.ink}>
+        <Text variant="body" weight={active ? '700' : '500'} color={active ? accent.base : colors.ink}>
           {value.toLocaleDateString('fr-FR', { day: '2-digit', month: 'long', year: 'numeric' })}
         </Text>
         <Icon name="calendar" size={17} color={colors.ink3} />

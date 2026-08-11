@@ -8,17 +8,20 @@ export interface Note {
   content: string;
   createdAt: string;
   author: string; // IRI '/api/users/{id}'
+  property: string; // IRI '/api/properties/{id}'
 }
 
 export interface NoteCreatePayload {
   title: string;
   content: string;
+  property: string;
 }
 
-export type NoteUpdatePayload = Partial<NoteCreatePayload>;
+export type NoteUpdatePayload = Partial<Omit<NoteCreatePayload, 'property'>>;
 
 export const notesApi = {
-  list: () => apiClient.get<Note[]>('/api/notes'),
+  list: (property?: string | null) =>
+    apiClient.get<Note[]>('/api/notes', { params: property ? { property } : undefined }),
   create: (payload: NoteCreatePayload) =>
     apiClient.post<Note>('/api/notes', payload),
   update: (id: number, payload: NoteUpdatePayload) =>

@@ -14,6 +14,7 @@ export interface Work {
   type: WorkType | null;
   priority: WorkPriority | null;
   author: string;
+  property: string; // IRI '/api/properties/{id}'
   createdAt: string;
   scheduledFor: string | null;
   completedAt: string | null;
@@ -30,12 +31,14 @@ export interface WorkCreatePayload {
   scheduledFor?: string | null;
   estimatedCost?: number | null;
   actualCost?: number | null;
+  property: string;
 }
 
-export type WorkUpdatePayload = Partial<WorkCreatePayload>;
+export type WorkUpdatePayload = Partial<Omit<WorkCreatePayload, 'property'>>;
 
 export const worksApi = {
-  list: () => apiClient.get<Work[]>('/api/works'),
+  list: (property?: string | null) =>
+    apiClient.get<Work[]>('/api/works', { params: property ? { property } : undefined }),
   create: (payload: WorkCreatePayload) =>
     apiClient.post<Work>('/api/works', payload),
   update: (id: number, payload: WorkUpdatePayload) =>

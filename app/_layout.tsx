@@ -7,6 +7,7 @@ import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { Platform, View, ActivityIndicator, StyleSheet } from 'react-native';
 import { AuthProvider, useAuth } from '@/src/stores/auth';
+import { PropertyProvider } from '@/src/stores/properties';
 import { useAppVersionCheck } from '@/src/stores/appVersion';
 import { UpdateModal } from '@/src/components/UpdateModal';
 import { useNotificationObserver } from '@/src/lib/notifications';
@@ -21,6 +22,7 @@ function RootStack() {
   if (hydrating) {
     return (
       <View style={styles.center}>
+        {/* Accent statique : l'auth n'est pas encore hydratée, donc aucun logement connu. */}
         <ActivityIndicator color={colors.forest} />
       </View>
     );
@@ -61,8 +63,11 @@ export default function RootLayout() {
     <GestureHandlerRootView style={{ flex: 1 }}>
       <SafeAreaProvider>
         <AuthProvider>
-          <RootStack />
-          <StatusBar style="auto" />
+          {/* Sous AuthProvider : la liste des logements vient des appartenances de /api/me. */}
+          <PropertyProvider>
+            <RootStack />
+            <StatusBar style="auto" />
+          </PropertyProvider>
         </AuthProvider>
       </SafeAreaProvider>
     </GestureHandlerRootView>

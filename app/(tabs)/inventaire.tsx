@@ -4,9 +4,12 @@ import { AxiosError } from 'axios';
 import { Screen, Text, Card, Button, Tag } from '@/src/components/ui';
 import { Icon } from '@/src/components/icons/Icon';
 import { colors, spacing, radii } from '@/src/theme';
+import { useAccent } from '@/src/theme/useAccent';
 import { useInventory } from '@/src/stores/inventory';
 import { useCategories, type DisplayCategory } from '@/src/stores/categories';
 import { useAuth } from '@/src/stores/auth';
+import { useProperties, usePropertyGate } from '@/src/stores/properties';
+import { PropertyEmptyState } from '@/src/components/PropertyEmptyState';
 import { InventoryItemModal, type ModalInitial } from '@/src/components/inventory/InventoryItemModal';
 import type { InventoryItem, InvState } from '@/src/api/inventory';
 
@@ -27,9 +30,12 @@ const STATE_TAG: Record<InvState, { tone: 'ok' | 'worn' | 'replace'; label: stri
 };
 
 export default function InventaireScreen() {
+  const accent = useAccent();
   const inventory = useInventory();
   const categories = useCategories();
   const { user } = useAuth();
+  const { activeProperty, isMulti } = useProperties();
+  const propertyGate = usePropertyGate();
   const isAdmin = user?.roles.includes('ROLE_ADMIN') ?? false;
 
   const [cat, setCat] = useState<CatFilter>('all');
@@ -126,17 +132,24 @@ export default function InventaireScreen() {
     await Promise.all([inventory.fetchAll(), categories.fetchAll()]);
   }
 
+  const propertyLabel = activeProperty?.name ?? "Suivi d'inventaire";
+
+  // Aucun logement rattaché : état vide explicite, et surtout aucun appel métier.
+  if (propertyGate !== 'ready') {
+    return <PropertyEmptyState eyebrow={propertyLabel} title="Inventaire" pending={propertyGate === 'pending'} />;
+  }
+
   return (
     <Screen onRefresh={retry}>
       <View style={styles.head}>
-        <Text variant="eyebrow">Suivi d&apos;inventaire</Text>
+        <Text variant="eyebrow">{propertyLabel}</Text>
         <Text variant="h1" style={{ marginTop: spacing.xxs }}>Inventaire</Text>
       </View>
 
       <View style={styles.body}>
         {initial === 'loading' ? (
           <Card>
-            <View style={styles.center}><ActivityIndicator color={colors.forest} /></View>
+            <View style={styles.center}><ActivityIndicator color={accent.base} /></View>
           </Card>
         ) : initial === 'error' ? (
           <Card>
@@ -213,7 +226,7 @@ export default function InventaireScreen() {
                 <Pressable
                   key={v}
                   onPress={() => setStateFilter(v)}
-                  style={[styles.seg, stateFilter === v && styles.segOn]}
+                  style={[styles.seg, stateFilter === v && { backgroundColor: accent.base, borderColor: accent.base }]}
                 >
                   <Text variant="small" weight="700" color={stateFilter === v ? '#fff' : colors.ink2}>
                     {label}
@@ -228,7 +241,7 @@ export default function InventaireScreen() {
               return (
                 <View key={c['@id']} style={{ marginTop: spacing.md }}>
                   <View style={styles.catHead}>
-                    <Icon name={c.icon} size={16} color={colors.forest} />
+                    <Icon name={c.icon} size={16} color={accent.base} />
                     <Text variant="h3" style={{ fontSize: 16 }}>{c.name}</Text>
                     <Text variant="mono" color={colors.ink3} style={{ marginLeft: 'auto' }}>
                       {items.length} réf.
@@ -283,6 +296,7 @@ export default function InventaireScreen() {
       </View>
 
       <InventoryItemModal
+        propertyName={isMulti ? activeProperty?.name : null}
         open={modalOpen}
         initial={modalInitial}
         categories={categories.items}
@@ -306,8 +320,9 @@ function SumCard({ label, value, sub, tint }: { label: string; value: number; su
 }
 
 function Chip({ on, onPress, label, iconName }: { on: boolean; onPress: () => void; label: string; iconName?: React.ComponentProps<typeof Icon>['name'] }) {
+  const accent = useAccent();
   return (
-    <Pressable onPress={onPress} style={[styles.chip, on && styles.chipOn]}>
+    <Pressable onPress={onPress} style={[styles.chip, on && { backgroundColor: accent.base, borderColor: accent.base }]}>
       {iconName ? <Icon name={iconName} size={13} color={on ? '#fff' : colors.ink2} /> : null}
       <Text variant="small" weight="700" color={on ? '#fff' : colors.ink2}>{label}</Text>
     </Pressable>
@@ -350,14 +365,12 @@ const styles = StyleSheet.create({
     paddingHorizontal: spacing.md, height: 30, borderRadius: radii.pill,
     borderWidth: 1, borderColor: colors.line2, backgroundColor: colors.card,
   },
-  chipOn: { backgroundColor: colors.forest, borderColor: colors.forest },
   segRow: { gap: 0, paddingVertical: 4 },
   seg: {
     paddingHorizontal: spacing.md, height: 30, borderRadius: radii.sm,
     alignItems: 'center', justifyContent: 'center', marginRight: 6,
     borderWidth: 1, borderColor: colors.line2, backgroundColor: colors.card,
   },
-  segOn: { backgroundColor: colors.forest, borderColor: colors.forest },
   catHead: {
     flexDirection: 'row', alignItems: 'center', gap: spacing.xs,
     marginBottom: spacing.xs, marginTop: spacing.sm, paddingHorizontal: 2,

@@ -4,9 +4,12 @@ import { AxiosError } from 'axios';
 import { Screen, Text, Card, Button } from '@/src/components/ui';
 import { Icon } from '@/src/components/icons/Icon';
 import { colors, spacing, radii } from '@/src/theme';
+import { useAccent } from '@/src/theme/useAccent';
 import { useShopping } from '@/src/stores/shopping';
 import { useCategories, type DisplayCategory } from '@/src/stores/categories';
 import { useAuth } from '@/src/stores/auth';
+import { useProperties, usePropertyGate } from '@/src/stores/properties';
+import { PropertyEmptyState } from '@/src/components/PropertyEmptyState';
 import { ShoppingItemModal, type ModalInitial } from '@/src/components/shopping/ShoppingItemModal';
 import type { ShoppingItem } from '@/src/api/shopping';
 
@@ -20,9 +23,12 @@ const PURCHASE_FILTERS: [PurchaseFilter, string][] = [
 ];
 
 export default function CoursesScreen() {
+  const accent = useAccent();
   const shopping = useShopping();
   const categories = useCategories();
   const { user } = useAuth();
+  const { activeProperty, isMulti } = useProperties();
+  const propertyGate = usePropertyGate();
   const isAdmin = user?.roles.includes('ROLE_ADMIN') ?? false;
 
   const [cat, setCat] = useState<CatFilter>('all');
@@ -151,17 +157,24 @@ export default function CoursesScreen() {
     await Promise.all([shopping.fetchAll(), categories.fetchAll()]);
   }
 
+  const propertyLabel = activeProperty?.name ?? 'Liste & ravitaillement';
+
+  // Aucun logement rattaché : état vide explicite, et surtout aucun appel métier.
+  if (propertyGate !== 'ready') {
+    return <PropertyEmptyState eyebrow={propertyLabel} title="Courses" pending={propertyGate === 'pending'} />;
+  }
+
   return (
     <Screen onRefresh={retry}>
       <View style={styles.head}>
-        <Text variant="eyebrow">Liste & ravitaillement</Text>
+        <Text variant="eyebrow">{propertyLabel}</Text>
         <Text variant="h1" style={{ marginTop: spacing.xxs }}>Courses</Text>
       </View>
 
       <View style={styles.body}>
         {initial === 'loading' ? (
           <Card>
-            <View style={styles.center}><ActivityIndicator color={colors.forest} /></View>
+            <View style={styles.center}><ActivityIndicator color={accent.base} /></View>
           </Card>
         ) : initial === 'error' ? (
           <Card>
@@ -232,7 +245,7 @@ export default function CoursesScreen() {
                 <Pressable
                   key={v}
                   onPress={() => setPurchase(v)}
-                  style={[styles.seg, purchase === v && styles.segOn]}
+                  style={[styles.seg, purchase === v && { backgroundColor: accent.base, borderColor: accent.base }]}
                 >
                   <Text variant="small" weight="700" color={purchase === v ? '#fff' : colors.ink2}>
                     {label}
@@ -270,7 +283,7 @@ export default function CoursesScreen() {
               return (
                 <View key={c['@id']} style={{ marginTop: spacing.md }}>
                   <View style={styles.catHead}>
-                    <Icon name={c.icon} size={16} color={colors.forest} />
+                    <Icon name={c.icon} size={16} color={accent.base} />
                     <Text variant="h3" style={{ fontSize: 16 }}>{c.name}</Text>
                     <Text variant="mono" color={colors.ink3} style={{ marginLeft: 'auto' }}>
                       {items.length} réf.
@@ -286,7 +299,7 @@ export default function CoursesScreen() {
                         ]}
                       >
                         <Pressable onPress={() => togglePurchased(it)} hitSlop={6}>
-                          <View style={[styles.checkbox, it.purchased && styles.checkboxOn]}>
+                          <View style={[styles.checkbox, it.purchased && { backgroundColor: accent.base, borderColor: accent.base }]}>
                             {it.purchased ? <Icon name="check" size={14} color="#fff" /> : null}
                           </View>
                         </Pressable>
@@ -332,6 +345,7 @@ export default function CoursesScreen() {
       </View>
 
       <ShoppingItemModal
+        propertyName={isMulti ? activeProperty?.name : null}
         open={modalOpen}
         initial={modalInitial}
         categories={categories.items}
@@ -355,8 +369,9 @@ function SumCard({ label, value, sub, tint }: { label: string; value: number; su
 }
 
 function Chip({ on, onPress, label, iconName }: { on: boolean; onPress: () => void; label: string; iconName?: React.ComponentProps<typeof Icon>['name'] }) {
+  const accent = useAccent();
   return (
-    <Pressable onPress={onPress} style={[styles.chip, on && styles.chipOn]}>
+    <Pressable onPress={onPress} style={[styles.chip, on && { backgroundColor: accent.base, borderColor: accent.base }]}>
       {iconName ? <Icon name={iconName} size={13} color={on ? '#fff' : colors.ink2} /> : null}
       <Text variant="small" weight="700" color={on ? '#fff' : colors.ink2}>{label}</Text>
     </Pressable>
@@ -399,14 +414,12 @@ const styles = StyleSheet.create({
     paddingHorizontal: spacing.md, height: 30, borderRadius: radii.pill,
     borderWidth: 1, borderColor: colors.line2, backgroundColor: colors.card,
   },
-  chipOn: { backgroundColor: colors.forest, borderColor: colors.forest },
   segRow: { gap: 0, paddingVertical: 4 },
   seg: {
     paddingHorizontal: spacing.md, height: 30, borderRadius: radii.sm,
     alignItems: 'center', justifyContent: 'center', marginRight: 6,
     borderWidth: 1, borderColor: colors.line2, backgroundColor: colors.card,
   },
-  segOn: { backgroundColor: colors.forest, borderColor: colors.forest },
   bulk: { flexDirection: 'row', gap: spacing.xs, marginTop: spacing.xs },
   catHead: {
     flexDirection: 'row', alignItems: 'center', gap: spacing.xs,
@@ -421,7 +434,6 @@ const styles = StyleSheet.create({
     borderColor: colors.line3, alignItems: 'center', justifyContent: 'center',
     backgroundColor: colors.card,
   },
-  checkboxOn: { backgroundColor: colors.forest, borderColor: colors.forest },
   struck: { textDecorationLine: 'line-through' },
   empty: { padding: spacing.xl, alignItems: 'center' },
 });

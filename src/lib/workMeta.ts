@@ -1,5 +1,7 @@
+import { useMemo } from 'react';
 import type { IconName } from '@/src/components/icons/Icon';
 import type { WorkPriority, WorkStatus, WorkType } from '@/src/api/work';
+import { useAccent } from '@/src/theme/useAccent';
 
 export type StatusTone = 'idea' | 'planned' | 'progress' | 'done' | 'cancelled';
 export type PriorityTone = 'low' | 'medium' | 'high';
@@ -11,6 +13,30 @@ export const STATUS_META: Record<WorkStatus, { label: string; tone: StatusTone; 
   done:        { label: 'Terminé',  tone: 'done',      fg: '#5b7a58', bg: '#e7ede4', border: '#8aab87' },
   cancelled:   { label: 'Annulé',   tone: 'cancelled', fg: '#8a847d', bg: '#ede9e3', border: '#b5b1aa' },
 };
+
+/**
+ * `STATUS_META` avec « En cours » teinté par le logement actif.
+ *
+ * C'est l'état *courant* d'un travail : sa couleur est celle de l'accent, comme
+ * le liseré de la carte. Les quatre autres états gardent leur code sémantique
+ * (gris = idée, bleu = planifié, vert = terminé, gris = annulé) — les teindre
+ * tous effacerait l'information que la pastille porte.
+ */
+export function useStatusMeta(): typeof STATUS_META {
+  const accent = useAccent();
+  return useMemo(
+    () => ({
+      ...STATUS_META,
+      in_progress: {
+        ...STATUS_META.in_progress,
+        fg: accent.deep,
+        bg: accent.bg,
+        border: accent.base,
+      },
+    }),
+    [accent],
+  );
+}
 
 export const TYPE_META: Record<WorkType, { label: string; icon: IconName }> = {
   diy: { label: 'Bricolage',  icon: 'gear' },

@@ -5,7 +5,7 @@ import { Icon } from '@/src/components/icons/Icon';
 import { colors, spacing, radii } from '@/src/theme';
 import type { Work } from '@/src/api/work';
 import type { DisplayUser } from '@/src/lib/occupants';
-import { STATUS_META, TYPE_META, PRIORITY_META } from '@/src/lib/workMeta';
+import { TYPE_META, PRIORITY_META, useStatusMeta } from '@/src/lib/workMeta';
 
 type Props = {
   work: Work;
@@ -27,7 +27,7 @@ function formatCost(value: number | null | undefined): string | null {
 }
 
 export function WorkCard({ work, author, canEdit, onEdit }: Props) {
-  const status = STATUS_META[work.status];
+  const status = useStatusMeta()[work.status];
   const type = work.type ? TYPE_META[work.type] : null;
   const priority = work.priority ? PRIORITY_META[work.priority] : null;
 

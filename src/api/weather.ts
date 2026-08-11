@@ -27,8 +27,15 @@ export interface AirQuality {
   pm10: number | null;
 }
 
+/**
+ * Clés stables d'un logement à l'autre : `main` est le logement lui-même,
+ * `secondary` un point d'altitude optionnel. Un logement sans point secondaire
+ * ne renvoie qu'une entrée — ne jamais coder en dur une clé de logement.
+ */
+export type LocationKey = 'main' | 'secondary';
+
 export interface LocationForecast {
-  key: string; // 'villard' | 'cote2000'
+  key: LocationKey;
   name: string;
   latitude: number;
   longitude: number;
@@ -44,5 +51,8 @@ export interface WeatherForecast {
 }
 
 export const weatherApi = {
-  get: () => apiClient.get<WeatherForecast>('/api/weather'),
+  // `property` est obligatoire dès que l'utilisateur est membre de plusieurs
+  // logements (422 sinon) — cf. API.md §12.
+  get: (property?: string | null) =>
+    apiClient.get<WeatherForecast>('/api/weather', { params: property ? { property } : undefined }),
 };

@@ -14,6 +14,7 @@ import DateTimePicker, { type DateTimePickerEvent } from '@react-native-communit
 import { Text, Card, Button } from '@/src/components/ui';
 import { Icon } from '@/src/components/icons/Icon';
 import { colors, spacing, radii } from '@/src/theme';
+import { useAccent } from '@/src/theme/useAccent';
 import { fmtISO, parseISO } from '@/src/lib/dates';
 import type {
   Work,
@@ -24,7 +25,7 @@ import type {
 import {
   PRIORITY_META,
   PRIORITY_OPTIONS,
-  STATUS_META,
+  useStatusMeta,
   STATUS_OPTIONS,
   TYPE_META,
   TYPE_OPTIONS,
@@ -50,6 +51,8 @@ type Props = {
   open: boolean;
   initial: ModalInitial | null;
   canDelete: boolean;
+  /** Nom du logement visé par la création, affiché quand l'utilisateur en a plusieurs. */
+  propertyName?: string | null;
   submitting?: boolean;
   errorMessage?: string | null;
   onClose: () => void;
@@ -69,6 +72,7 @@ export function WorkModal({
   open,
   initial,
   canDelete,
+  propertyName,
   submitting,
   errorMessage,
   onClose,
@@ -84,6 +88,9 @@ export function WorkModal({
   const [estimatedCost, setEstimatedCost] = useState<string>('');
   const [actualCost, setActualCost] = useState<string>('');
   const [showPicker, setShowPicker] = useState(false);
+
+  const accent = useAccent();
+  const statusMeta = useStatusMeta();
 
   const mode = initial?.mode ?? 'create';
   const editingId = initial?.mode === 'edit' ? initial.work.id : null;
@@ -164,6 +171,11 @@ export function WorkModal({
             <Text variant="h3" style={{ marginTop: 2 }}>
               {mode === 'create' ? 'Nouveau travail' : 'Modifier le travail'}
             </Text>
+            {propertyName && mode === 'create' ? (
+              <Text variant="small" color={colors.ink3} numberOfLines={1}>
+                {propertyName}
+              </Text>
+            ) : null}
           </View>
           <View style={styles.headerBtn} />
         </View>
@@ -200,7 +212,7 @@ export function WorkModal({
           <Text variant="eyebrow" style={styles.sectionLabel}>Statut</Text>
           <View style={styles.chipsRow}>
             {STATUS_OPTIONS.map((s) => {
-              const meta = STATUS_META[s];
+              const meta = statusMeta[s];
               const on = status === s;
               return (
                 <Pressable
@@ -235,13 +247,13 @@ export function WorkModal({
                     <Pressable
                       key={t}
                       onPress={() => setType(on ? null : t)}
-                      style={[styles.chip, on && { backgroundColor: colors.sageBg, borderColor: colors.forest }]}
+                      style={[styles.chip, on && { backgroundColor: accent.bg, borderColor: accent.base }]}
                     >
-                      <Icon name={meta.icon} size={12} color={on ? colors.forest : colors.ink2} />
+                      <Icon name={meta.icon} size={12} color={on ? accent.base : colors.ink2} />
                       <Text
                         variant="small"
                         weight="700"
-                        color={on ? colors.forest : colors.ink2}
+                        color={on ? accent.base : colors.ink2}
                         style={{ fontSize: 12 }}
                       >
                         {meta.label}
@@ -286,7 +298,7 @@ export function WorkModal({
             >
               <Text variant="label">{scheduledFor ? 'Programmé' : 'Pas encore défini'}</Text>
               <View style={styles.dateValue}>
-                <Text variant="body" weight={showPicker ? '700' : '500'} color={showPicker ? colors.forest : colors.ink}>
+                <Text variant="body" weight={showPicker ? '700' : '500'} color={showPicker ? accent.base : colors.ink}>
                   {scheduledFor
                     ? scheduledFor.toLocaleDateString('fr-FR', { day: '2-digit', month: 'long', year: 'numeric' })
                     : 'Choisir une date'}
@@ -302,7 +314,7 @@ export function WorkModal({
                   value={scheduledFor ?? new Date()}
                   onChange={pickDate}
                   locale="fr-FR"
-                  accentColor={colors.forest}
+                  accentColor={accent.base}
                 />
               </View>
             ) : null}

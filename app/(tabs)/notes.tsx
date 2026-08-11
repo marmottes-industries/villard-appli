@@ -4,17 +4,23 @@ import { AxiosError } from 'axios';
 import { Screen, Text, Card, Button, Avatar } from '@/src/components/ui';
 import { Icon } from '@/src/components/icons/Icon';
 import { colors, spacing, radii } from '@/src/theme';
+import { useAccent } from '@/src/theme/useAccent';
 import { useNotes } from '@/src/stores/notes';
 import { useUsers } from '@/src/stores/users';
 import { useAuth } from '@/src/stores/auth';
+import { useProperties, usePropertyGate } from '@/src/stores/properties';
+import { PropertyEmptyState } from '@/src/components/PropertyEmptyState';
 import { resolveUser } from '@/src/lib/occupants';
 import { NoteModal, type ModalInitial } from '@/src/components/notes/NoteModal';
 import type { Note } from '@/src/api/notes';
 
 export default function NotesScreen() {
+  const accent = useAccent();
   const notes = useNotes();
   const users = useUsers();
   const { user } = useAuth();
+  const { activeProperty, isMulti } = useProperties();
+  const propertyGate = usePropertyGate();
 
   const isAdmin = user?.roles.includes('ROLE_ADMIN') ?? false;
   const currentUserIri = useMemo(() => {
@@ -94,17 +100,24 @@ export default function NotesScreen() {
   const canDeleteCurrent =
     modalInitial?.mode === 'edit' ? canEdit(modalInitial.note) : false;
 
+  const propertyLabel = activeProperty?.name ?? 'Le chalet';
+
+  // Aucun logement rattaché : état vide explicite, et surtout aucun appel métier.
+  if (propertyGate !== 'ready') {
+    return <PropertyEmptyState eyebrow={propertyLabel} title="Notes" pending={propertyGate === 'pending'} />;
+  }
+
   return (
     <Screen onRefresh={retry}>
       <View style={styles.head}>
-        <Text variant="eyebrow">Le chalet</Text>
+        <Text variant="eyebrow">{propertyLabel}</Text>
         <Text variant="h1" style={{ marginTop: spacing.xxs }}>Notes</Text>
       </View>
 
       <View style={styles.body}>
         {initial === 'loading' ? (
           <Card>
-            <View style={styles.center}><ActivityIndicator color={colors.forest} /></View>
+            <View style={styles.center}><ActivityIndicator color={accent.base} /></View>
           </Card>
         ) : initial === 'error' ? (
           <Card>
@@ -195,6 +208,7 @@ export default function NotesScreen() {
       </View>
 
       <NoteModal
+        propertyName={isMulti ? activeProperty?.name : null}
         open={modalOpen}
         initial={modalInitial}
         canDelete={canDeleteCurrent}

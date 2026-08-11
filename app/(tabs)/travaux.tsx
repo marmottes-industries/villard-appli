@@ -4,9 +4,12 @@ import { AxiosError } from 'axios';
 import { Screen, Text, Card, Button } from '@/src/components/ui';
 import { Icon } from '@/src/components/icons/Icon';
 import { colors, spacing, radii } from '@/src/theme';
+import { useAccent } from '@/src/theme/useAccent';
 import { useWork } from '@/src/stores/work';
 import { useUsers } from '@/src/stores/users';
 import { useAuth } from '@/src/stores/auth';
+import { useProperties, usePropertyGate } from '@/src/stores/properties';
+import { PropertyEmptyState } from '@/src/components/PropertyEmptyState';
 import { resolveUser } from '@/src/lib/occupants';
 import { WorkCard } from '@/src/components/work/WorkCard';
 import { WorkModal, type ModalInitial, type WorkSavePayload } from '@/src/components/work/WorkModal';
@@ -22,9 +25,12 @@ const costFmt = new Intl.NumberFormat('fr-FR', {
 });
 
 export default function TravauxScreen() {
+  const accent = useAccent();
   const works = useWork();
   const users = useUsers();
   const { user } = useAuth();
+  const { activeProperty, isMulti } = useProperties();
+  const propertyGate = usePropertyGate();
 
   const isAdmin = user?.roles.includes('ROLE_ADMIN') ?? false;
   const currentUserIri = useMemo(() => {
@@ -183,10 +189,17 @@ export default function TravauxScreen() {
   const canDeleteCurrent =
     modalInitial?.mode === 'edit' ? canEdit(modalInitial.work) : false;
 
+  const propertyLabel = activeProperty?.name ?? 'Le chalet';
+
+  // Aucun logement rattaché : état vide explicite, et surtout aucun appel métier.
+  if (propertyGate !== 'ready') {
+    return <PropertyEmptyState eyebrow={propertyLabel} title="Travaux" pending={propertyGate === 'pending'} />;
+  }
+
   return (
     <Screen onRefresh={retry}>
       <View style={styles.head}>
-        <Text variant="eyebrow">Le chalet</Text>
+        <Text variant="eyebrow">{propertyLabel}</Text>
         <Text variant="h1" style={{ marginTop: spacing.xxs }}>Travaux</Text>
         <Text variant="small" color={colors.ink3} style={{ marginTop: spacing.xxs }}>
           Bricolage et prestations à faire
@@ -196,7 +209,7 @@ export default function TravauxScreen() {
       <View style={styles.body}>
         {initial === 'loading' ? (
           <Card>
-            <View style={styles.center}><ActivityIndicator color={colors.forest} /></View>
+            <View style={styles.center}><ActivityIndicator color={accent.base} /></View>
           </Card>
         ) : initial === 'error' ? (
           <Card>
@@ -329,6 +342,7 @@ export default function TravauxScreen() {
       </View>
 
       <WorkModal
+        propertyName={isMulti ? activeProperty?.name : null}
         open={modalOpen}
         initial={modalInitial}
         canDelete={canDeleteCurrent}
@@ -343,10 +357,11 @@ export default function TravauxScreen() {
 }
 
 function FilterChip({ label, count, on, onPress }: { label: string; count: number; on: boolean; onPress: () => void }) {
+  const accent = useAccent();
   return (
     <Pressable
       onPress={onPress}
-      style={[styles.filterChip, on && { backgroundColor: colors.ink, borderColor: colors.ink }]}
+      style={[styles.filterChip, on && { backgroundColor: accent.base, borderColor: accent.base }]}
     >
       <Text variant="small" weight="700" color={on ? '#fff' : colors.ink2} style={{ fontSize: 12.5 }}>
         {label}
@@ -361,10 +376,11 @@ function FilterChip({ label, count, on, onPress }: { label: string; count: numbe
 }
 
 function YearChip({ label, on, onPress }: { label: string; on: boolean; onPress: () => void }) {
+  const accent = useAccent();
   return (
     <Pressable
       onPress={onPress}
-      style={[styles.yearChip, on && { backgroundColor: colors.forest, borderColor: colors.forest }]}
+      style={[styles.yearChip, on && { backgroundColor: accent.base, borderColor: accent.base }]}
     >
       <Text variant="small" weight="700" color={on ? '#fff' : colors.ink2} style={{ fontSize: 12 }}>
         {label}

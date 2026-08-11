@@ -4,9 +4,12 @@ import { View, StyleSheet, ActivityIndicator, Pressable } from 'react-native';
 import { Screen, Text, Card, Avatar, Tag, Button } from '@/src/components/ui';
 import { Icon } from '@/src/components/icons/Icon';
 import { colors, spacing, radii } from '@/src/theme';
+import { useAccent } from '@/src/theme/useAccent';
 import { useOccupations } from '@/src/stores/occupations';
 import { useUsers } from '@/src/stores/users';
 import { useAuth } from '@/src/stores/auth';
+import { useProperties, usePropertyGate } from '@/src/stores/properties';
+import { PropertyEmptyState } from '@/src/components/PropertyEmptyState';
 import { resolveUser } from '@/src/lib/occupants';
 import {
   MONTHS,
@@ -25,9 +28,12 @@ import { WeatherCard } from '@/src/components/planning/WeatherCard';
 type Group = { key: string; label: string; items: Occupation[] };
 
 export default function PlanningScreen() {
+  const accent = useAccent();
   const occupations = useOccupations();
   const users = useUsers();
   const { user } = useAuth();
+  const { activeProperty, isMulti } = useProperties();
+  const propertyGate = usePropertyGate();
 
   const [formOpen, setFormOpen] = useState(false);
   const [formInitial, setFormInitial] = useState<FormInitial | null>(null);
@@ -143,12 +149,19 @@ export default function PlanningScreen() {
     await Promise.all([occupations.fetchAll(), users.fetchAll()]);
   };
 
+  const propertyLabel = activeProperty?.name ?? "Planning d'occupation";
+
+  // Aucun logement rattaché : état vide explicite, et surtout aucun appel métier.
+  if (propertyGate !== 'ready') {
+    return <PropertyEmptyState eyebrow={propertyLabel} title="Séjours" pending={propertyGate === 'pending'} />;
+  }
+
   return (
     <Screen onRefresh={handleRefresh}>
       <View style={styles.head}>
         <View style={styles.headRow}>
           <View style={{ flex: 1 }}>
-            <Text variant="eyebrow">Planning d&apos;occupation</Text>
+            <Text variant="eyebrow">{propertyLabel}</Text>
             <Text variant="h1" style={{ marginTop: spacing.xxs }}>Séjours</Text>
           </View>
           <Button
@@ -167,7 +180,7 @@ export default function PlanningScreen() {
         {occupations.state === 'loading' && occupations.items.length === 0 ? (
           <Card>
             <View style={styles.center}>
-              <ActivityIndicator color={colors.forest} />
+              <ActivityIndicator color={accent.base} />
               <Text variant="small" color={colors.ink3} style={{ marginTop: spacing.sm }}>
                 Chargement…
               </Text>
@@ -180,7 +193,7 @@ export default function PlanningScreen() {
                 {occupations.errorMessage ?? 'Une erreur est survenue.'}
               </Text>
               <Pressable onPress={occupations.fetchAll} hitSlop={8} style={styles.retry}>
-                <Text variant="small" weight="600" color={colors.forest}>Réessayer</Text>
+                <Text variant="small" weight="600" color={accent.base}>Réessayer</Text>
               </Pressable>
             </View>
           </Card>
@@ -211,6 +224,7 @@ export default function PlanningScreen() {
       </View>
 
       <OccupationForm
+        propertyName={isMulti ? activeProperty?.name : null}
         open={formOpen}
         initial={formInitial}
         occupants={users.items}

@@ -3,6 +3,7 @@ import { StyleSheet, View, ScrollView, RefreshControl, type ViewStyle, type Styl
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { ReactNode } from 'react';
 import { colors, spacing } from '@/src/theme';
+import { useAccent } from '@/src/theme/useAccent';
 
 type Props = {
   children: ReactNode;
@@ -23,6 +24,7 @@ export function Screen({
   background = colors.paper,
   onRefresh,
 }: Props) {
+  const accent = useAccent();
   const insets = useSafeAreaInsets();
   const [refreshing, setRefreshing] = useState(false);
 
@@ -41,8 +43,8 @@ export function Screen({
       <RefreshControl
         refreshing={refreshing}
         onRefresh={handleRefresh}
-        tintColor={colors.forest}
-        colors={[colors.forest]}
+        tintColor={accent.base}
+        colors={[accent.base]}
       />
     ) : undefined;
 
