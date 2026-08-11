@@ -1,6 +1,7 @@
 import { Pressable, View, StyleSheet, type PressableProps, type StyleProp, type ViewStyle } from 'react-native';
 import type { ReactNode } from 'react';
-import { accent, colors, radii, shadows } from '@/src/theme';
+import { colors, radii, shadows } from '@/src/theme';
+import { useAccent } from '@/src/theme/useAccent';
 import { Text } from './Text';
 
 type Variant = 'primary' | 'secondary' | 'ghost' | 'outline';
@@ -28,11 +29,16 @@ export function Button({
   fullWidth,
   ...rest
 }: Props) {
+  const accent = useAccent();
+
   const sizing = size === 'sm' ? { height: 32, paddingHorizontal: 11, borderRadius: radii.sm }
                                 : { height: 38, paddingHorizontal: 15, borderRadius: radii.md };
 
+  // Seule la variante `primary` porte l'accent : les autres restent statiques,
+  // d'où la surcharge ponctuelle plutôt qu'une table de styles recalculée.
   const variantStyle = VARIANT_STYLES[variant];
-  const textColor = VARIANT_TEXT[variant];
+  const accentStyle = variant === 'primary' ? { backgroundColor: accent.base } : null;
+  const textColor = variant === 'primary' ? accent.onAccent : VARIANT_TEXT[variant];
 
   return (
     <Pressable
@@ -41,6 +47,7 @@ export function Button({
         styles.base,
         sizing,
         variantStyle,
+        accentStyle,
         fullWidth && { alignSelf: 'stretch', justifyContent: 'center' },
         pressed && { opacity: 0.85 },
         style,
@@ -56,7 +63,7 @@ export function Button({
 
 const VARIANT_STYLES: Record<Variant, ViewStyle> = {
   primary: {
-    backgroundColor: accent.base,
+    // `backgroundColor` est posé au rendu depuis l'accent du logement actif.
     borderWidth: 0,
     ...shadows.sh1,
   },
@@ -78,7 +85,7 @@ const VARIANT_STYLES: Record<Variant, ViewStyle> = {
 };
 
 const VARIANT_TEXT: Record<Variant, string> = {
-  primary: accent.onAccent,
+  primary: colors.white,
   secondary: colors.ink,
   ghost: colors.ink,
   outline: colors.ink,

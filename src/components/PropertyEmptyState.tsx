@@ -2,6 +2,7 @@ import { ActivityIndicator, StyleSheet, View } from 'react-native';
 import { Card, Screen, Text } from '@/src/components/ui';
 import { Icon } from '@/src/components/icons/Icon';
 import { colors, spacing } from '@/src/theme';
+import { useAccent } from '@/src/theme/useAccent';
 import { useAuth } from '@/src/stores/auth';
 
 type Props = {
@@ -17,6 +18,7 @@ type Props = {
  * logement n'est actif.
  */
 export function PropertyEmptyState({ eyebrow, title, pending }: Props) {
+  const accent = useAccent();
   const { refreshUser } = useAuth();
 
   // Les appartenances viennent de `/api/me` : recharger le profil est la seule
@@ -35,7 +37,7 @@ export function PropertyEmptyState({ eyebrow, title, pending }: Props) {
         <Card>
           <View style={styles.center}>
             {pending ? (
-              <ActivityIndicator color={colors.forest} />
+              <ActivityIndicator color={accent.base} />
             ) : (
               <>
                 <Icon name="pin" size={26} color={colors.ink3} />

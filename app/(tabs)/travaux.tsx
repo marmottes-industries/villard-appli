@@ -4,6 +4,7 @@ import { AxiosError } from 'axios';
 import { Screen, Text, Card, Button } from '@/src/components/ui';
 import { Icon } from '@/src/components/icons/Icon';
 import { colors, spacing, radii } from '@/src/theme';
+import { useAccent } from '@/src/theme/useAccent';
 import { useWork } from '@/src/stores/work';
 import { useUsers } from '@/src/stores/users';
 import { useAuth } from '@/src/stores/auth';
@@ -24,6 +25,7 @@ const costFmt = new Intl.NumberFormat('fr-FR', {
 });
 
 export default function TravauxScreen() {
+  const accent = useAccent();
   const works = useWork();
   const users = useUsers();
   const { user } = useAuth();
@@ -207,7 +209,7 @@ export default function TravauxScreen() {
       <View style={styles.body}>
         {initial === 'loading' ? (
           <Card>
-            <View style={styles.center}><ActivityIndicator color={colors.forest} /></View>
+            <View style={styles.center}><ActivityIndicator color={accent.base} /></View>
           </Card>
         ) : initial === 'error' ? (
           <Card>
@@ -355,10 +357,11 @@ export default function TravauxScreen() {
 }
 
 function FilterChip({ label, count, on, onPress }: { label: string; count: number; on: boolean; onPress: () => void }) {
+  const accent = useAccent();
   return (
     <Pressable
       onPress={onPress}
-      style={[styles.filterChip, on && { backgroundColor: colors.ink, borderColor: colors.ink }]}
+      style={[styles.filterChip, on && { backgroundColor: accent.base, borderColor: accent.base }]}
     >
       <Text variant="small" weight="700" color={on ? '#fff' : colors.ink2} style={{ fontSize: 12.5 }}>
         {label}
@@ -373,10 +376,11 @@ function FilterChip({ label, count, on, onPress }: { label: string; count: numbe
 }
 
 function YearChip({ label, on, onPress }: { label: string; on: boolean; onPress: () => void }) {
+  const accent = useAccent();
   return (
     <Pressable
       onPress={onPress}
-      style={[styles.yearChip, on && { backgroundColor: colors.forest, borderColor: colors.forest }]}
+      style={[styles.yearChip, on && { backgroundColor: accent.base, borderColor: accent.base }]}
     >
       <Text variant="small" weight="700" color={on ? '#fff' : colors.ink2} style={{ fontSize: 12 }}>
         {label}

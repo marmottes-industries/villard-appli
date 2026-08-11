@@ -25,6 +25,7 @@ export default function LoginScreen() {
     }
   }
 
+  // Accent statique : avant connexion, on ne sait rien des logements de l'utilisateur.
   return (
     <Screen scroll={false} background={colors.forestDeep}>
       <KeyboardAvoidingView

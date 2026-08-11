@@ -4,6 +4,7 @@ import { AxiosError } from 'axios';
 import { Screen, Text, Card, Button, Avatar } from '@/src/components/ui';
 import { Icon } from '@/src/components/icons/Icon';
 import { colors, spacing, radii } from '@/src/theme';
+import { useAccent } from '@/src/theme/useAccent';
 import { useNotes } from '@/src/stores/notes';
 import { useUsers } from '@/src/stores/users';
 import { useAuth } from '@/src/stores/auth';
@@ -14,6 +15,7 @@ import { NoteModal, type ModalInitial } from '@/src/components/notes/NoteModal';
 import type { Note } from '@/src/api/notes';
 
 export default function NotesScreen() {
+  const accent = useAccent();
   const notes = useNotes();
   const users = useUsers();
   const { user } = useAuth();
@@ -115,7 +117,7 @@ export default function NotesScreen() {
       <View style={styles.body}>
         {initial === 'loading' ? (
           <Card>
-            <View style={styles.center}><ActivityIndicator color={colors.forest} /></View>
+            <View style={styles.center}><ActivityIndicator color={accent.base} /></View>
           </Card>
         ) : initial === 'error' ? (
           <Card>

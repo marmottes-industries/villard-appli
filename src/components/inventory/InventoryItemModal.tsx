@@ -13,6 +13,7 @@ import {
 import { Text, Card, Button } from '@/src/components/ui';
 import { Icon } from '@/src/components/icons/Icon';
 import { colors, spacing, radii } from '@/src/theme';
+import { useAccent } from '@/src/theme/useAccent';
 import type { DisplayCategory } from '@/src/stores/categories';
 import type { InventoryItem, InvState } from '@/src/api/inventory';
 
@@ -60,6 +61,7 @@ export function InventoryItemModal({
   onSubmit,
   onRemove,
 }: Props) {
+  const accent = useAccent();
   const [name, setName] = useState('');
   const [quantity, setQuantity] = useState('1');
   const [state, setState] = useState<InvState>('ok');
@@ -168,7 +170,7 @@ export function InventoryItemModal({
                 <Pressable
                   key={c['@id']}
                   onPress={() => setCategory(c['@id'])}
-                  style={[styles.chip, on && styles.chipOn]}
+                  style={[styles.chip, on && { backgroundColor: accent.base, borderColor: accent.base }]}
                 >
                   <Icon name={c.icon} size={14} color={on ? '#fff' : colors.ink2} />
                   <Text variant="small" weight="600" color={on ? '#fff' : colors.ink2}>
@@ -324,7 +326,6 @@ const styles = StyleSheet.create({
     borderColor: colors.line2,
     backgroundColor: colors.card,
   },
-  chipOn: { backgroundColor: colors.forest, borderColor: colors.forest },
   qtyRow: { flexDirection: 'row', alignItems: 'center', padding: spacing.sm },
   qtyBtn: {
     width: 38, height: 38, alignItems: 'center', justifyContent: 'center',

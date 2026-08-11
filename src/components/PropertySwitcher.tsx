@@ -2,6 +2,7 @@ import { Modal, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { Text } from '@/src/components/ui';
 import { Icon } from '@/src/components/icons/Icon';
 import { colors, radii, shadows, spacing } from '@/src/theme';
+import { useAccent } from '@/src/theme/useAccent';
 import { useProperties } from '@/src/stores/properties';
 
 type Props = {
@@ -16,6 +17,7 @@ type Props = {
  */
 export function PropertySwitcher({ open, onClose }: Props) {
   const { properties, activeProperty, isMulti, setActive } = useProperties();
+  const accent = useAccent();
 
   if (!isMulti) return null;
 
@@ -29,7 +31,7 @@ export function PropertySwitcher({ open, onClose }: Props) {
       <Pressable style={styles.backdrop} onPress={onClose}>
         <Pressable style={styles.sheet} onPress={(e) => e.stopPropagation()}>
           <View style={styles.header}>
-            <Icon name="pin" size={16} color={colors.forest} />
+            <Icon name="pin" size={16} color={accent.base} />
             <Text variant="eyebrow">Logement</Text>
           </View>
           <ScrollView bounces={false}>
@@ -41,15 +43,16 @@ export function PropertySwitcher({ open, onClose }: Props) {
                   onPress={() => choose(p.id)}
                   style={({ pressed }) => [
                     styles.row,
-                    on && styles.rowOn,
+                    on && { backgroundColor: accent.bg },
                     pressed && { backgroundColor: colors.card3 },
                   ]}
                 >
+                  <View style={[styles.dot, { backgroundColor: p.accentHex }]} />
                   <View style={{ flex: 1, minWidth: 0 }}>
                     <Text variant="body" weight="700" numberOfLines={1}>{p.name}</Text>
                     <Text variant="small" color={colors.ink3} numberOfLines={1}>{p.city}</Text>
                   </View>
-                  {on ? <Icon name="check" size={16} color={colors.forest} /> : null}
+                  {on ? <Icon name="check" size={16} color={accent.base} /> : null}
                 </Pressable>
               );
             })}
@@ -96,7 +99,11 @@ const styles = StyleSheet.create({
     marginHorizontal: spacing.xs,
     marginVertical: spacing.xxs,
   },
-  rowOn: {
-    backgroundColor: colors.sageBg,
+  // La pastille reprend l'accent de chaque logement, pas celui de l'actif :
+  // c'est ce qui rend la liste lisible d'un coup d'œil.
+  dot: {
+    width: 10,
+    height: 10,
+    borderRadius: 5,
   },
 });

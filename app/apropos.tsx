@@ -5,8 +5,10 @@ import { Screen, Text, Card, Button } from '@/src/components/ui';
 import { Icon } from '@/src/components/icons/Icon';
 import { useAuth } from '@/src/stores/auth';
 import { colors, spacing } from '@/src/theme';
+import { useAccent } from '@/src/theme/useAccent';
 
 export default function AProposScreen() {
+  const accent = useAccent();
   const router = useRouter();
   const { logout, user } = useAuth();
   const appVersion = Application.nativeApplicationVersion ?? '—';
@@ -31,7 +33,7 @@ export default function AProposScreen() {
         <Text variant="h1" style={{ marginTop: spacing.xxs }}>Les Marmottes</Text>
       </View>
       <View style={styles.body}>
-        <Card style={{ padding: spacing.lg, backgroundColor: colors.forestDeep }}>
+        <Card style={{ padding: spacing.lg, backgroundColor: accent.deep }}>
           <Text variant="eyebrow" color="#A9C0A2">Auto-hébergé</Text>
           <Text variant="h3" color="#fff" style={{ marginTop: spacing.xs }}>API · Symfony / API Platform</Text>
           <Text variant="small" color="#A9C0A2" style={{ marginTop: spacing.xs }}>

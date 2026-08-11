@@ -4,6 +4,7 @@ import { View, StyleSheet, ActivityIndicator, Pressable } from 'react-native';
 import { Screen, Text, Card, Avatar, Tag, Button } from '@/src/components/ui';
 import { Icon } from '@/src/components/icons/Icon';
 import { colors, spacing, radii } from '@/src/theme';
+import { useAccent } from '@/src/theme/useAccent';
 import { useOccupations } from '@/src/stores/occupations';
 import { useUsers } from '@/src/stores/users';
 import { useAuth } from '@/src/stores/auth';
@@ -27,6 +28,7 @@ import { WeatherCard } from '@/src/components/planning/WeatherCard';
 type Group = { key: string; label: string; items: Occupation[] };
 
 export default function PlanningScreen() {
+  const accent = useAccent();
   const occupations = useOccupations();
   const users = useUsers();
   const { user } = useAuth();
@@ -178,7 +180,7 @@ export default function PlanningScreen() {
         {occupations.state === 'loading' && occupations.items.length === 0 ? (
           <Card>
             <View style={styles.center}>
-              <ActivityIndicator color={colors.forest} />
+              <ActivityIndicator color={accent.base} />
               <Text variant="small" color={colors.ink3} style={{ marginTop: spacing.sm }}>
                 Chargement…
               </Text>
@@ -191,7 +193,7 @@ export default function PlanningScreen() {
                 {occupations.errorMessage ?? 'Une erreur est survenue.'}
               </Text>
               <Pressable onPress={occupations.fetchAll} hitSlop={8} style={styles.retry}>
-                <Text variant="small" weight="600" color={colors.forest}>Réessayer</Text>
+                <Text variant="small" weight="600" color={accent.base}>Réessayer</Text>
               </Pressable>
             </View>
           </Card>

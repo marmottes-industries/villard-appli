@@ -3,6 +3,12 @@ import { apiClient } from './client';
 export type PropertyRole = 'manager' | 'occupant';
 
 /**
+ * Palette fermée côté API (cf. `API.md` §4.9). L'hexadécimal correspondant est
+ * renvoyé par le serveur dans `accentHex` : le client n'embarque pas la table.
+ */
+export type AccentColor = 'forest' | 'lake' | 'wood' | 'slate' | 'plum' | 'lichen';
+
+/**
  * Forme embarquée dans `/api/me` (groupe `property:summary`) : suffisante pour
  * amorcer le sélecteur de logement sans second appel.
  */
@@ -16,6 +22,9 @@ export interface PropertySummary {
   latitude: number;
   longitude: number;
   timezone: string;
+  accentColor: AccentColor;
+  /** Dérivé de `accentColor` côté serveur, en lecture seule. */
+  accentHex: string;
   archived: boolean;
 }
 

@@ -7,6 +7,25 @@ et ce projet suit le [Semantic Versioning](https://semver.org/lang/fr/).
 
 ## [Non publié]
 
+### Ajouté
+
+- **Couleur d'accent par logement** : tout ce qui était teinté en vert sapin suit désormais le logement actif —
+  bouton primaire, onglet actif, chips et segments sélectionnés, cases à cocher, indicateurs de chargement,
+  icônes météo, sélecteurs de date, carte « À propos », pastille de travail « En cours ». La couleur se choisit
+  depuis le front web ; l'appli la lit.
+- `useStatusMeta()` — `STATUS_META` avec l'état actif teinté par le logement. Les quatre autres états gardent leur
+  code couleur sémantique.
+- **Pastille de couleur** dans le sélecteur de logement, pour distinguer les logements d'un coup d'œil.
+
+### Modifié
+
+- L'accent n'est plus une constante du thème : il se lit avec `useAccent()`. La constante statique reste le repli
+  tant qu'aucun logement n'est actif — c'est le cas de l'écran de connexion et du splash d'hydratation, qui gardent
+  volontairement le vert.
+- Les entrées de `StyleSheet` teintées (`chipOn`, `segOn`, `checkboxOn`, `dayStay`…) disparaissent au profit de
+  surcharges inline : `StyleSheet.create` est évalué au chargement du module, il ne peut pas porter une couleur
+  qui dépend du logement.
+
 ## [1.4.0] - 2026-08-10
 
 ### Ajouté

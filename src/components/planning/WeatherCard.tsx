@@ -3,6 +3,7 @@ import { View, StyleSheet, ScrollView, ActivityIndicator, Pressable } from 'reac
 import { Card, Text } from '@/src/components/ui';
 import { Icon } from '@/src/components/icons/Icon';
 import { colors, spacing, radii } from '@/src/theme';
+import { useAccent } from '@/src/theme/useAccent';
 import { useWeather } from '@/src/stores/weather';
 import type { LocationKey } from '@/src/api/weather';
 import { weatherMeta, aqiMeta } from '@/src/lib/weatherMeta';
@@ -17,6 +18,7 @@ type Props = {
 };
 
 export function WeatherCard({ occupations }: Props) {
+  const accent = useAccent();
   const weather = useWeather();
   const todayISO = fmtISO(todayMidday());
   // Point météo sélectionné. `null` = celui par défaut, c'est-à-dire le premier
@@ -35,7 +37,7 @@ export function WeatherCard({ occupations }: Props) {
     return (
       <Card style={styles.card}>
         <View style={styles.msgRow}>
-          <ActivityIndicator color={colors.forest} />
+          <ActivityIndicator color={accent.base} />
           <Text variant="small">Météo en cours…</Text>
         </View>
       </Card>
@@ -50,7 +52,7 @@ export function WeatherCard({ occupations }: Props) {
             {weather.errorMessage ?? 'Météo indisponible.'}
           </Text>
           <Pressable onPress={weather.fetch} hitSlop={8}>
-            <Text variant="label" color={colors.forest}>
+            <Text variant="label" color={accent.base}>
               Réessayer
             </Text>
           </Pressable>
@@ -73,7 +75,7 @@ export function WeatherCard({ occupations }: Props) {
   return (
     <Card style={styles.card}>
       {locations.length > 1 ? (
-        <View style={styles.seg}>
+        <View style={[styles.seg, { backgroundColor: accent.bg }]}>
           {locations.map((l) => {
             const on = l.key === location.key;
             return (
@@ -82,10 +84,10 @@ export function WeatherCard({ occupations }: Props) {
                 onPress={() => setSelectedKey(l.key)}
                 style={[styles.segBtn, on && styles.segBtnOn]}
               >
-                <Text variant="label" color={on ? colors.forest : colors.ink3}>
+                <Text variant="label" color={on ? accent.base : colors.ink3}>
                   {l.name}
                 </Text>
-                <Text variant="mono" color={on ? colors.forest : colors.ink3}>
+                <Text variant="mono" color={on ? accent.base : colors.ink3}>
                   {Math.round(l.elevation)} m
                 </Text>
               </Pressable>
@@ -96,7 +98,7 @@ export function WeatherCard({ occupations }: Props) {
 
       <View style={styles.head}>
         <View style={styles.now}>
-          <Icon name={currentMeta.icon} size={40} color={colors.forest} />
+          <Icon name={currentMeta.icon} size={40} color={accent.base} />
           <View>
             <Text variant="h2">{Math.round(current.temperature)}°</Text>
             <Text variant="small" color={colors.ink3}>
@@ -152,14 +154,14 @@ export function WeatherCard({ occupations }: Props) {
           return (
             <View
               key={d.date}
-              style={[styles.day, isToday && styles.dayToday, isStay && styles.dayStay]}
+              style={[styles.day, isToday && { backgroundColor: accent.bg }, isStay && { borderWidth: 2, borderColor: accent.base }]}
             >
               <Text variant="mono" color={colors.ink3}>
                 {isToday
                   ? 'Auj.'
                   : `${DOW[(parseISO(d.date).getDay() + 6) % 7]} ${parseISO(d.date).getDate()}/${parseISO(d.date).getMonth() + 1}`}
               </Text>
-              <Icon name={meta.icon} size={22} color={colors.forest} />
+              <Icon name={meta.icon} size={22} color={accent.base} />
               <View style={styles.dayTemps}>
                 <Text variant="small" weight="700">
                   {Math.round(d.tempMax)}°
@@ -202,7 +204,6 @@ const styles = StyleSheet.create({
     gap: spacing.xxs,
     padding: 3,
     marginBottom: spacing.md,
-    backgroundColor: colors.sageBg,
     borderRadius: radii.md,
     alignSelf: 'flex-start',
   },
@@ -266,13 +267,6 @@ const styles = StyleSheet.create({
     paddingHorizontal: spacing.sm,
     borderRadius: radii.md,
     minWidth: 58,
-  },
-  dayToday: {
-    backgroundColor: colors.sageBg,
-  },
-  dayStay: {
-    borderWidth: 2,
-    borderColor: colors.forest,
   },
   dayTemps: {
     flexDirection: 'row',

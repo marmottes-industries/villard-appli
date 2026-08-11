@@ -22,6 +22,7 @@ function RootStack() {
   if (hydrating) {
     return (
       <View style={styles.center}>
+        {/* Accent statique : l'auth n'est pas encore hydratée, donc aucun logement connu. */}
         <ActivityIndicator color={colors.forest} />
       </View>
     );

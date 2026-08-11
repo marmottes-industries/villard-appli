@@ -63,6 +63,8 @@ No Redux/Zustand/React Query. Two patterns:
 
 A static object exported as `theme` (and individually as `colors`, `spacing`, `radii`, `shadows`, `fontFamily`, etc.). There's no ThemeProvider — components import directly. Use the named exports rather than hardcoding colors/spacing.
 
+**One exception: the accent.** It belongs to the active property (`Property.accentColor` server-side) and therefore cannot be a module-level constant. Read it with `useAccent()` (`src/theme/useAccent.ts`), which derives `base` / `deep` / `bg` / `onAccent` from `activeProperty.accentHex` and falls back to the static `accent` while the property context hydrates. Since `StyleSheet.create` is evaluated once at module load, accent-tinted properties must be applied as an inline style override next to the static style — see `src/components/ui/Button.tsx`. Don't import the static `accent` in new code.
+
 ### Android edge-to-edge
 
 `_layout.tsx` calls `NavigationBar.setVisibilityAsync('hidden')` on Android only (`setBehaviorAsync` is not supported with edge-to-edge — the system manages overlay-swipe behavior automatically). `app.json` has `edgeToEdgeEnabled: true` and `predictiveBackGestureEnabled: false`. If you add screens with bottom bars, account for the hidden nav bar and use `react-native-safe-area-context` insets.
