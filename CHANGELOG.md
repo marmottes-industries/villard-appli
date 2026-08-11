@@ -7,8 +7,15 @@ et ce projet suit le [Semantic Versioning](https://semver.org/lang/fr/).
 
 ## [Non publié]
 
+## [2.0.0] - 2026-08-11
+
 ### Ajouté
 
+- **Multi-logements** : l'application gère plusieurs logements. Le logement actif est
+  mémorisé sur l'appareil et pilote planning, inventaire, courses, notes, travaux et météo.
+- **Sélecteur de logement** accessible depuis la pastille utilisateur, masqué quand on
+  n'est membre que d'un seul logement — son nom remplace alors le libellé figé.
+- **État vide « aucun logement »** dans tous les onglets, sans aucun appel réseau.
 - **Couleur d'accent par logement** : tout ce qui était teinté en vert sapin suit désormais le logement actif —
   bouton primaire, onglet actif, chips et segments sélectionnés, cases à cocher, indicateurs de chargement,
   icônes météo, sélecteurs de date, carte « À propos », pastille de travail « En cours ». La couleur se choisit
@@ -25,19 +32,6 @@ et ce projet suit le [Semantic Versioning](https://semver.org/lang/fr/).
 - Les entrées de `StyleSheet` teintées (`chipOn`, `segOn`, `checkboxOn`, `dayStay`…) disparaissent au profit de
   surcharges inline : `StyleSheet.create` est évalué au chargement du module, il ne peut pas porter une couleur
   qui dépend du logement.
-
-## [1.4.0] - 2026-08-10
-
-### Ajouté
-
-- **Multi-logements** : l'application gère plusieurs logements. Le logement actif est
-  mémorisé sur l'appareil et pilote planning, inventaire, courses, notes, travaux et météo.
-- **Sélecteur de logement** accessible depuis la pastille utilisateur, masqué quand on
-  n'est membre que d'un seul logement — son nom remplace alors le libellé figé.
-- **État vide « aucun logement »** dans tous les onglets, sans aucun appel réseau.
-
-### Modifié
-
 - Les lectures métier envoient `?property=` et les créations le champ `property`.
 - **Météo** : les points suivis sont désormais `main` (le logement) et `secondary`
   (point d'altitude optionnel) ; un logement sans point secondaire n'en affiche qu'un.
@@ -71,7 +65,7 @@ et ce projet suit le [Semantic Versioning](https://semver.org/lang/fr/).
 
 ## [1.0.0] - 2026-06-10
 
-Première version publique, distribuée en APK Android via les *releases* GitHub.
+Première version publique, distribuée en APK Android via les _releases_ GitHub.
 
 ### Ajouté
 
@@ -88,7 +82,7 @@ Première version publique, distribuée en APK Android via les *releases* GitHub
 - **Vérification de version** : l'app interroge l'API au démarrage et invite à
   mettre à jour (suggérée ou forcée) quand une nouvelle version est disponible.
 - **Distribution Android** : workflow GitHub Actions qui construit et publie
-  automatiquement l'APK sur une *release* à chaque tag `v*`.
+  automatiquement l'APK sur une _release_ à chaque tag `v*`.
 
 ### Notes
 
@@ -97,7 +91,8 @@ Première version publique, distribuée en APK Android via les *releases* GitHub
 - L'app est un client léger de l'API `villard-api` (Symfony + API Platform 4).
   L'URL de l'API est lue depuis `EXPO_PUBLIC_API_URL` au moment du build.
 
-[Non publié]: https://github.com/marmottes-industries/villard-appli/compare/v1.3.0...HEAD
+[Non publié]: https://github.com/marmottes-industries/villard-appli/compare/v2.0.0...HEAD
+[2.0.0]: https://github.com/marmottes-industries/villard-appli/compare/v1.3.0...v2.0.0
 [1.3.0]: https://github.com/marmottes-industries/villard-appli/compare/v1.2.0...v1.3.0
 [1.2.0]: https://github.com/marmottes-industries/villard-appli/compare/v1.1.2...v1.2.0
 [1.1.2]: https://github.com/marmottes-industries/villard-appli/compare/v1.1.1...v1.1.2
