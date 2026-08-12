@@ -48,7 +48,10 @@ jobs:
             gradle-${{ runner.os }}-
 
       - name: Install dependencies
-        run: npm ci
+        # `--omit=dev` exclut expo-dev-client du build de release. Autolinké, il
+        # embarquerait sinon le dev-launcher et son scanner QR ML Kit
+        # (libbarhopper_v3.so, ~4,7 Mo par ABI) dans l'APK distribué.
+        run: npm ci --omit=dev
 
       - name: Resolve version
         id: version
@@ -89,15 +92,29 @@ jobs:
 
       - name: Build release APK
         working-directory: android
+        # Ces propriétés ne sont passées qu'ici : `android/` est régénéré par
+        # prebuild à chaque run, et le dev local garde les 4 ABI pour pouvoir
+        # utiliser les émulateurs x86.
+        #  - arm64-v8a seul : tout téléphone Android depuis ~2015. Retire les
+        #    ABI émulateur (x86, x86_64) et l'ARM 32 bits (armeabi-v7a).
+        #  - minify/shrinkResources : R8 sur les classes et les ressources.
+        #  - enableBundleCompression : compresse le bundle JS dans l'APK.
+        #  - expo.gif.enabled=false : l'app n'affiche aucun GIF.
         run: |
           chmod +x gradlew
-          ./gradlew assembleRelease --no-daemon
+          ./gradlew assembleRelease --no-daemon \
+            -PreactNativeArchitectures=arm64-v8a \
+            -Pandroid.enableMinifyInReleaseBuilds=true \
+            -Pandroid.enableShrinkResourcesInReleaseBuilds=true \
+            -Pandroid.enableBundleCompression=true \
+            -Pexpo.gif.enabled=false
 
       - name: Renomme l'APK
         run: |
           mkdir -p dist
           cp android/app/build/outputs/apk/release/app-release.apk \
             "dist/les-marmottes-${{ steps.version.outputs.value }}.apk"
+          ls -lh dist/*.apk
 
       - name: Upload artifact (build de test)
         uses: actions/upload-artifact@v4

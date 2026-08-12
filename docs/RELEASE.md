@@ -12,13 +12,40 @@ GitHub. Tout est automatisé par le workflow [`.github/workflows/release-android
 
 Le workflow, sur un runner `ubuntu-latest` :
 
-1. installe les dépendances (`npm ci`) ;
+1. installe les dépendances **sans les `devDependencies`** (`npm ci --omit=dev`) ;
 2. génère le projet natif Android (`npx expo prebuild`) ;
 3. remplace la keystore générée par `keystore/release.keystore` (signature
    stable d'une version à l'autre) ;
 4. injecte `versionName` (depuis le tag) et `versionCode` (numéro de run) ;
-5. construit `assembleRelease` ;
+5. construit `assembleRelease` avec les options de taille (voir ci-dessous) ;
 6. publie la release avec l'APK `les-marmottes-X.Y.Z.apk`.
+
+## Options de taille de l'APK
+
+Le dossier `android/` étant régénéré par `prebuild` à chaque run, ces réglages
+ne sont pas commités : ils sont passés en `-P` sur la ligne `gradlew` du
+workflow. Le projet local garde donc la configuration par défaut (les quatre
+ABI, pas de minification), ce qui reste pratique pour développer sur émulateur.
+
+| Propriété | Effet |
+| --- | --- |
+| `reactNativeArchitectures=arm64-v8a` | Une seule ABI au lieu de quatre. Retire les bibliothèques `x86`/`x86_64` (émulateurs) et `armeabi-v7a` (ARM 32 bits, téléphones d'avant ~2015). C'est le plus gros levier : ~63 Mo. |
+| `android.enableMinifyInReleaseBuilds=true` | Active R8 sur les classes. |
+| `android.enableShrinkResourcesInReleaseBuilds=true` | Retire les ressources non référencées (nécessite R8). |
+| `android.enableBundleCompression=true` | Compresse le bundle JS dans l'APK. |
+| `expo.gif.enabled=false` | Retire le décodeur GIF de Fresco — l'app n'affiche aucun GIF. |
+
+`npm ci --omit=dev` complète le dispositif : `expo-dev-client` est une
+`devDependency`, donc l'autolinking ne l'embarque plus dans la release. Il
+apportait le dev-launcher, son scanner QR ML Kit (`libbarhopper_v3.so`, 4,7 Mo
+par ABI) et ses polices.
+
+> **Si un crash apparaît uniquement en release**, R8 est le premier suspect :
+> il supprime du code atteint par réflexion. Ajoutez la règle `-keep`
+> correspondante — mais `android/app/proguard-rules.pro` étant régénéré par
+> `prebuild`, elle doit passer par le config plugin
+> [`expo-build-properties`](https://docs.expo.dev/versions/v54.0.0/sdk/build-properties/)
+> (`android.extraProguardRules`) pour survivre.
 
 ## Étapes pour publier une nouvelle version
 
@@ -65,8 +92,15 @@ surcharger sans toucher au dépôt, définissez une **variable de dépôt** GitH
 Pour produire une APK en local sans CI :
 
 ```bash
+npm prune --omit=dev          # exclut expo-dev-client, comme en CI
 npx expo prebuild --platform android --no-install
 cp keystore/release.keystore android/app/debug.keystore
-cd android && ./gradlew assembleRelease
+cd android && ./gradlew assembleRelease \
+  -PreactNativeArchitectures=arm64-v8a \
+  -Pandroid.enableMinifyInReleaseBuilds=true \
+  -Pandroid.enableShrinkResourcesInReleaseBuilds=true \
+  -Pandroid.enableBundleCompression=true \
+  -Pexpo.gif.enabled=false
 # APK : android/app/build/outputs/apk/release/app-release.apk
+# Puis `npm install` pour restaurer les devDependencies.
 ```

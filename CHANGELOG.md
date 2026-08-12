@@ -7,6 +7,28 @@ et ce projet suit le [Semantic Versioning](https://semver.org/lang/fr/).
 
 ## [Non publié]
 
+### Modifié
+
+- **Poids de l'APK divisé par ~4.** Quatre causes cumulées, corrigées ensemble :
+  - l'APK embarquait les quatre ABI (`x86`, `x86_64`, `armeabi-v7a`, `arm64-v8a`) soit 85 Mo
+    de bibliothèques natives. La release ne construit plus que `arm64-v8a` — tout téléphone
+    Android depuis ~2015. Les émulateurs x86 restent utilisables en développement local ;
+  - `expo-dev-client` était autolinké dans la release et y embarquait le dev-launcher, son
+    scanner QR ML Kit (`libbarhopper_v3.so`, 4,7 Mo par ABI) et ses polices. Il passe en
+    `devDependencies` et la CI installe avec `--omit=dev` ;
+  - R8 était désactivé : 40 Mo de `classes*.dex` non minifiés. La release active désormais
+    la minification et le retrait des ressources inutilisées ;
+  - le bundle JS était stocké non compressé dans l'APK.
+- `Icon` importe `Feather` et `MaterialCommunityIcons` depuis leurs modules respectifs plutôt
+  que depuis l'index `@expo/vector-icons`. L'index réexporte les ~15 familles, ce qui faisait
+  embarquer 3,6 Mo de `.ttf` au lieu de 1,3 Mo. Aucun changement visuel.
+
+### Retiré
+
+- Dépendances déclarées mais jamais importées : `expo-image`, `expo-haptics`,
+  `expo-web-browser`, `expo-symbols`, `react-native-reanimated`, `react-native-worklets`.
+- Images résiduelles du template Expo (`react-logo*.png`, `partial-react-logo.png`).
+
 ## [2.1.0] - 2026-08-12
 
 ### Ajouté

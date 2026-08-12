@@ -20,6 +20,10 @@ Client léger (Expo / React Native) de l'API [`villard-api`](https://github.com/
 Les mises à jour s'installent par-dessus la version précédente (signature
 constante) — pas besoin de désinstaller.
 
+> L'APK ne contient que les bibliothèques natives **arm64-v8a**, l'architecture
+> de tous les téléphones Android depuis environ 2015. Les modèles ARM 32 bits
+> plus anciens et les émulateurs x86 ne peuvent pas l'installer.
+
 ## 🛠️ Développement
 
 Pré-requis : Node 20+, un appareil ou émulateur Android, et l'API `villard-api`
