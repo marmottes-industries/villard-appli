@@ -7,6 +7,12 @@ et ce projet suit le [Semantic Versioning](https://semver.org/lang/fr/).
 
 ## [Non publié]
 
+## [2.1.0] - 2026-08-12
+
+### Ajouté
+
+- **Gestion des pièces** : chaque logement peut contenir plusieurs pièces, avec gestion de l'inventaire par pièce.
+
 ## [2.0.0] - 2026-08-11
 
 ### Ajouté
@@ -91,7 +97,8 @@ Première version publique, distribuée en APK Android via les _releases_ GitHub
 - L'app est un client léger de l'API `villard-api` (Symfony + API Platform 4).
   L'URL de l'API est lue depuis `EXPO_PUBLIC_API_URL` au moment du build.
 
-[Non publié]: https://github.com/marmottes-industries/villard-appli/compare/v2.0.0...HEAD
+[Non publié]: https://github.com/marmottes-industries/villard-appli/compare/v2.1.0...HEAD
+[2.1.0]: https://github.com/marmottes-industries/villard-appli/compare/v2.0.0...v2.1.0
 [2.0.0]: https://github.com/marmottes-industries/villard-appli/compare/v1.3.0...v2.0.0
 [1.3.0]: https://github.com/marmottes-industries/villard-appli/compare/v1.2.0...v1.3.0
 [1.2.0]: https://github.com/marmottes-industries/villard-appli/compare/v1.1.2...v1.2.0
