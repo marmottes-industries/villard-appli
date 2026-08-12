@@ -6,6 +6,7 @@ import { Icon } from '@/src/components/icons/Icon';
 import { colors, spacing, radii } from '@/src/theme';
 import { useAccent } from '@/src/theme/useAccent';
 import { useWork } from '@/src/stores/work';
+import { useRooms } from '@/src/stores/rooms';
 import { useUsers } from '@/src/stores/users';
 import { useAuth } from '@/src/stores/auth';
 import { useProperties, usePropertyGate } from '@/src/stores/properties';
@@ -27,6 +28,7 @@ const costFmt = new Intl.NumberFormat('fr-FR', {
 export default function TravauxScreen() {
   const accent = useAccent();
   const works = useWork();
+  const rooms = useRooms();
   const users = useUsers();
   const { user } = useAuth();
   const { activeProperty, isMulti } = useProperties();
@@ -158,6 +160,7 @@ export default function TravauxScreen() {
         scheduledFor: payload.scheduledFor,
         estimatedCost: payload.estimatedCost,
         actualCost: payload.actualCost,
+        room: payload.room,
       };
       if (payload.id === null) await works.create(body);
       else await works.update(payload.id, body);
@@ -342,6 +345,7 @@ export default function TravauxScreen() {
       </View>
 
       <WorkModal
+        rooms={rooms.items}
         propertyName={isMulti ? activeProperty?.name : null}
         open={modalOpen}
         initial={modalInitial}

@@ -6,7 +6,7 @@ export type IconName =
   | 'chevL' | 'chevR' | 'chevD' | 'search' | 'check' | 'x' | 'user' | 'users'
   | 'gear' | 'trash' | 'alert' | 'clock' | 'grid' | 'cols' | 'list' | 'arrow'
   | 'pin' | 'linen' | 'dish' | 'bath' | 'refresh' | 'edit' | 'logout' | 'menu'
-  | 'mobile' | 'note' | 'sun' | 'tools' | 'home' | 'info'
+  | 'mobile' | 'note' | 'sun' | 'tools' | 'home' | 'info' | 'door' | 'stairs'
   | 'cloudSun' | 'cloud' | 'fog' | 'rain' | 'snow' | 'storm' | 'wind' | 'droplet';
 
 // Mapping vers @expo/vector-icons (style linear, stroke ~1.6 -> Feather).
@@ -53,6 +53,8 @@ const MAP: Record<IconName, Mapping> = {
   tools:    { lib: 'feather', name: 'tool' },
   home:     { lib: 'feather', name: 'home' },
   info:     { lib: 'feather', name: 'info' },
+  door:     { lib: 'mci', name: 'door' },
+  stairs:   { lib: 'mci', name: 'stairs' },
   cloudSun: { lib: 'mci', name: 'weather-partly-cloudy' },
   cloud:    { lib: 'feather', name: 'cloud' },
   fog:      { lib: 'mci', name: 'weather-fog' },

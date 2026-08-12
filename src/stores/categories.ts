@@ -13,6 +13,11 @@ const ICON_BY_NAME: Record<string, IconName> = {
   'Cave': 'gear',
 };
 
+/**
+ * Ne sert plus qu'aux courses : l'inventaire est passé aux pièces
+ * (cf. `useRooms`). Un `forInventory` a été retiré ici, `inventoryItems` se
+ * vidant à mesure que les articles cessent de porter une catégorie.
+ */
 export type DisplayCategory = Category & { icon: IconName };
 
 export function useCategories() {
@@ -38,11 +43,6 @@ export function useCategories() {
     [items],
   );
 
-  const forInventory = useMemo(
-    () => items.filter((c) => c.inventoryItems.length > 0),
-    [items],
-  );
-
   const forShopping = useMemo(
     () => items.filter((c) => c.shoppingItems.length > 0),
     [items],
@@ -52,7 +52,7 @@ export function useCategories() {
     fetchAll();
   }, [fetchAll]);
 
-  return { items, forInventory, forShopping, state, errorMessage, fetchAll, findByIri };
+  return { items, forShopping, state, errorMessage, fetchAll, findByIri };
 }
 
 function formatError(err: unknown): string {

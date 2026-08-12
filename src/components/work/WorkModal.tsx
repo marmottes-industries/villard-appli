@@ -30,6 +30,7 @@ import {
   TYPE_META,
   TYPE_OPTIONS,
 } from '@/src/lib/workMeta';
+import type { DisplayRoom } from '@/src/stores/rooms';
 
 export type ModalInitial =
   | { mode: 'create' }
@@ -45,11 +46,13 @@ export type WorkSavePayload = {
   scheduledFor: string | null;
   estimatedCost: number | null;
   actualCost: number | null;
+  room: string | null;
 };
 
 type Props = {
   open: boolean;
   initial: ModalInitial | null;
+  rooms: DisplayRoom[];
   canDelete: boolean;
   /** Nom du logement visé par la création, affiché quand l'utilisateur en a plusieurs. */
   propertyName?: string | null;
@@ -71,6 +74,7 @@ function normalizeCost(value: string): number | null {
 export function WorkModal({
   open,
   initial,
+  rooms,
   canDelete,
   propertyName,
   submitting,
@@ -84,6 +88,8 @@ export function WorkModal({
   const [status, setStatus] = useState<WorkStatus>('suggested');
   const [type, setType] = useState<WorkType | null>(null);
   const [priority, setPriority] = useState<WorkPriority | null>(null);
+  // Beaucoup de travaux portent sur le logement entier : la pièce reste nulle.
+  const [room, setRoom] = useState<string | null>(null);
   const [scheduledFor, setScheduledFor] = useState<Date | null>(null);
   const [estimatedCost, setEstimatedCost] = useState<string>('');
   const [actualCost, setActualCost] = useState<string>('');
@@ -107,6 +113,7 @@ export function WorkModal({
       setScheduledFor(w.scheduledFor ? parseISO(w.scheduledFor) : null);
       setEstimatedCost(w.estimatedCost !== null && w.estimatedCost !== undefined ? String(w.estimatedCost) : '');
       setActualCost(w.actualCost !== null && w.actualCost !== undefined ? String(w.actualCost) : '');
+      setRoom(w.room);
     } else {
       setTitle('');
       setDescription('');
@@ -116,6 +123,7 @@ export function WorkModal({
       setScheduledFor(null);
       setEstimatedCost('');
       setActualCost('');
+      setRoom(null);
     }
     setShowPicker(false);
   }, [open, initial]);
@@ -143,6 +151,7 @@ export function WorkModal({
       scheduledFor: scheduledFor ? fmtISO(scheduledFor) : null,
       estimatedCost: normalizeCost(estimatedCost),
       actualCost: normalizeCost(actualCost),
+      room,
     });
   }
 
@@ -289,6 +298,31 @@ export function WorkModal({
               </View>
             </View>
           </View>
+
+          <Text variant="eyebrow" style={styles.sectionLabel}>Pièce · optionnel</Text>
+          {rooms.length ? (
+            <View style={styles.chipsRow}>
+              {rooms.map((r) => {
+                const on = room === r['@id'];
+                return (
+                  <Pressable
+                    key={r['@id']}
+                    onPress={() => setRoom(on ? null : r['@id'])}
+                    style={[styles.chip, on && { backgroundColor: accent.base, borderColor: accent.base }]}
+                  >
+                    <Icon name={r.icon} size={13} color={on ? '#fff' : colors.ink2} />
+                    <Text variant="small" weight="700" color={on ? '#fff' : colors.ink2} style={{ fontSize: 12 }}>
+                      {r.name}
+                    </Text>
+                  </Pressable>
+                );
+              })}
+            </View>
+          ) : (
+            <Text variant="small" color={colors.ink3}>
+              Aucune pièce n&apos;est définie pour ce logement.
+            </Text>
+          )}
 
           <Text variant="eyebrow" style={styles.sectionLabel}>Date prévue</Text>
           <Card>

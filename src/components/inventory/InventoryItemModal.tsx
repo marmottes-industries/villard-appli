@@ -14,11 +14,11 @@ import { Text, Card, Button } from '@/src/components/ui';
 import { Icon } from '@/src/components/icons/Icon';
 import { colors, spacing, radii } from '@/src/theme';
 import { useAccent } from '@/src/theme/useAccent';
-import type { DisplayCategory } from '@/src/stores/categories';
+import type { DisplayRoom } from '@/src/stores/rooms';
 import type { InventoryItem, InvState } from '@/src/api/inventory';
 
 export type ModalInitial =
-  | { mode: 'create'; defaultCategory?: string }
+  | { mode: 'create'; defaultRoom?: string }
   | { mode: 'edit'; item: InventoryItem };
 
 const STATE_OPTS: { value: InvState; label: string; tone: 'ok' | 'worn' | 'replace' }[] = [
@@ -30,7 +30,7 @@ const STATE_OPTS: { value: InvState; label: string; tone: 'ok' | 'worn' | 'repla
 type Props = {
   open: boolean;
   initial: ModalInitial | null;
-  categories: DisplayCategory[];
+  rooms: DisplayRoom[];
   canDelete: boolean;
   /** Nom du logement visé par la création, affiché quand l'utilisateur en a plusieurs. */
   propertyName?: string | null;
@@ -44,7 +44,7 @@ type Props = {
     state: InvState;
     location: string | null;
     note: string | null;
-    category: string;
+    room: string | null;
   }) => void;
   onRemove?: (id: number) => void;
 };
@@ -52,7 +52,7 @@ type Props = {
 export function InventoryItemModal({
   open,
   initial,
-  categories,
+  rooms,
   canDelete,
   propertyName,
   submitting,
@@ -67,7 +67,7 @@ export function InventoryItemModal({
   const [state, setState] = useState<InvState>('ok');
   const [location, setLocation] = useState('');
   const [note, setNote] = useState('');
-  const [category, setCategory] = useState('');
+  const [room, setRoom] = useState<string | null>(null);
 
   const mode = initial?.mode ?? 'create';
   const editingId = initial?.mode === 'edit' ? initial.item.id : null;
@@ -80,7 +80,9 @@ export function InventoryItemModal({
       setState('ok');
       setLocation('');
       setNote('');
-      setCategory(initial.defaultCategory ?? categories[0]?.['@id'] ?? '');
+      // Pas de repli sur la première pièce : « aucune pièce » est un état
+      // légitime, et choisir à la place de l'utilisateur range mal l'article.
+      setRoom(initial.defaultRoom ?? null);
     } else {
       const it = initial.item;
       setName(it.name);
@@ -88,17 +90,16 @@ export function InventoryItemModal({
       setState(it.state);
       setLocation(it.location ?? '');
       setNote(it.note ?? '');
-      setCategory(it.category);
+      setRoom(it.room);
     }
-  }, [open, initial, categories]);
+  }, [open, initial]);
 
   const localError = useMemo<string | null>(() => {
     if (!name.trim()) return 'Le nom est requis.';
     const q = Number(quantity);
     if (!Number.isFinite(q) || q < 0) return 'Quantité invalide.';
-    if (!category) return 'Sélectionne une catégorie.';
     return null;
-  }, [name, quantity, category]);
+  }, [name, quantity]);
 
   function submit() {
     if (localError) return;
@@ -109,7 +110,7 @@ export function InventoryItemModal({
       state,
       location: location.trim() || null,
       note: note.trim() || null,
-      category,
+      room,
     });
   }
 
@@ -158,28 +159,37 @@ export function InventoryItemModal({
             />
           </Card>
 
-          <Text variant="eyebrow" style={styles.sectionLabel}>Catégorie</Text>
-          <ScrollView
-            horizontal
-            showsHorizontalScrollIndicator={false}
-            contentContainerStyle={styles.chipsRow}
-          >
-            {categories.map((c) => {
-              const on = c['@id'] === category;
-              return (
-                <Pressable
-                  key={c['@id']}
-                  onPress={() => setCategory(c['@id'])}
-                  style={[styles.chip, on && { backgroundColor: accent.base, borderColor: accent.base }]}
-                >
-                  <Icon name={c.icon} size={14} color={on ? '#fff' : colors.ink2} />
-                  <Text variant="small" weight="600" color={on ? '#fff' : colors.ink2}>
-                    {c.name}
-                  </Text>
-                </Pressable>
-              );
-            })}
-          </ScrollView>
+          <Text variant="eyebrow" style={styles.sectionLabel}>Pièce · optionnel</Text>
+          {rooms.length ? (
+            <ScrollView
+              horizontal
+              showsHorizontalScrollIndicator={false}
+              contentContainerStyle={styles.chipsRow}
+            >
+              {rooms.map((r) => {
+                const on = r['@id'] === room;
+                return (
+                  <Pressable
+                    key={r['@id']}
+                    // Re-taper la pièce active la désélectionne, comme le type
+                    // et la priorité dans WorkModal.
+                    onPress={() => setRoom((prev) => (prev === r['@id'] ? null : r['@id']))}
+                    style={[styles.chip, on && { backgroundColor: accent.base, borderColor: accent.base }]}
+                  >
+                    <Icon name={r.icon} size={14} color={on ? '#fff' : colors.ink2} />
+                    <Text variant="small" weight="600" color={on ? '#fff' : colors.ink2}>
+                      {r.name}
+                    </Text>
+                  </Pressable>
+                );
+              })}
+            </ScrollView>
+          ) : (
+            <Text variant="small" color={colors.ink3}>
+              Aucune pièce n&apos;est définie pour ce logement. Un gestionnaire peut en créer
+              depuis le site web.
+            </Text>
+          )}
 
           <Text variant="eyebrow" style={styles.sectionLabel}>Quantité</Text>
           <Card>
@@ -233,12 +243,13 @@ export function InventoryItemModal({
             })}
           </View>
 
-          <Text variant="eyebrow" style={styles.sectionLabel}>Emplacement</Text>
+          {/* Complète la pièce, ne la remplace pas : où DANS la pièce. */}
+          <Text variant="eyebrow" style={styles.sectionLabel}>Rangement · optionnel</Text>
           <Card>
             <TextInput
               value={location}
               onChangeText={setLocation}
-              placeholder="Placard cuisine, salle de bain…"
+              placeholder="Placard du haut, sous le lit…"
               placeholderTextColor={colors.ink4}
               style={styles.input}
             />

@@ -14,6 +14,7 @@ export interface Work {
   type: WorkType | null;
   priority: WorkPriority | null;
   author: string;
+  room: string | null; // IRI '/api/rooms/{id}' — null si non localisés
   property: string; // IRI '/api/properties/{id}'
   createdAt: string;
   scheduledFor: string | null;
@@ -31,6 +32,7 @@ export interface WorkCreatePayload {
   scheduledFor?: string | null;
   estimatedCost?: number | null;
   actualCost?: number | null;
+  room?: string | null;
   property: string;
 }
 

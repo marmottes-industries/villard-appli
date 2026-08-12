@@ -6,14 +6,19 @@ import { Icon } from '@/src/components/icons/Icon';
 import { colors, spacing, radii } from '@/src/theme';
 import { useAccent } from '@/src/theme/useAccent';
 import { useInventory } from '@/src/stores/inventory';
-import { useCategories, type DisplayCategory } from '@/src/stores/categories';
+import { useRooms, ROOM_FALLBACK_ICON, type DisplayRoom } from '@/src/stores/rooms';
 import { useAuth } from '@/src/stores/auth';
 import { useProperties, usePropertyGate } from '@/src/stores/properties';
 import { PropertyEmptyState } from '@/src/components/PropertyEmptyState';
 import { InventoryItemModal, type ModalInitial } from '@/src/components/inventory/InventoryItemModal';
 import type { InventoryItem, InvState } from '@/src/api/inventory';
 
-type CatFilter = 'all' | string;
+// Sentinelle du groupe « Sans pièce » : un article peut n'en avoir aucune, et il
+// doit rester visible — sinon ceux créés par un build pas encore à jour, ou dont
+// la pièce a été supprimée, disparaissent silencieusement.
+const UNASSIGNED = '__none__';
+
+type RoomFilter = 'all' | typeof UNASSIGNED | string;
 type StateFilter = InvState | 'all';
 
 const STATE_FILTERS: [StateFilter, string][] = [
@@ -32,13 +37,13 @@ const STATE_TAG: Record<InvState, { tone: 'ok' | 'worn' | 'replace'; label: stri
 export default function InventaireScreen() {
   const accent = useAccent();
   const inventory = useInventory();
-  const categories = useCategories();
+  const rooms = useRooms();
   const { user } = useAuth();
   const { activeProperty, isMulti } = useProperties();
   const propertyGate = usePropertyGate();
   const isAdmin = user?.roles.includes('ROLE_ADMIN') ?? false;
 
-  const [cat, setCat] = useState<CatFilter>('all');
+  const [room, setRoom] = useState<RoomFilter>('all');
   const [stateFilter, setStateFilter] = useState<StateFilter>('all');
   const [query, setQuery] = useState('');
   const [actionError, setActionError] = useState<string | null>(null);
@@ -46,9 +51,9 @@ export default function InventaireScreen() {
   const [modalInitial, setModalInitial] = useState<ModalInitial | null>(null);
 
   const initial =
-    inventory.state === 'loading' || categories.state === 'loading'
+    inventory.state === 'loading' || rooms.state === 'loading'
       ? 'loading'
-      : inventory.state === 'error' || categories.state === 'error'
+      : inventory.state === 'error' || rooms.state === 'error'
         ? 'error'
         : 'ready';
 
@@ -60,29 +65,68 @@ export default function InventaireScreen() {
     replace: inventory.items.filter((i) => i.state === 'replace').length,
   }), [inventory.items]);
 
+  function matchesRoom(item: InventoryItem) {
+    if (room === 'all') return true;
+    if (room === UNASSIGNED) return item.room === null;
+    return item.room === room;
+  }
+
   const filtered = useMemo<InventoryItem[]>(() => {
     const q = query.trim().toLowerCase();
     return inventory.items
       .filter((i) =>
-        (cat === 'all' || i.category === cat) &&
+        matchesRoom(i) &&
         (stateFilter === 'all' || i.state === stateFilter) &&
         (q === '' || `${i.name} ${i.location ?? ''} ${i.note ?? ''}`.toLowerCase().includes(q))
       )
       .sort((a, b) => a.name.localeCompare(b.name, 'fr', { sensitivity: 'base' }));
-  }, [inventory.items, cat, stateFilter, query]);
+  }, [inventory.items, room, stateFilter, query]);
 
-  const visibleCategories = useMemo<DisplayCategory[]>(() => {
-    const used = new Set(inventory.items.map((i) => i.category));
-    if (cat !== 'all') used.add(cat);
-    return categories.items.filter((c) => used.has(c['@id']));
-  }, [inventory.items, categories.items, cat]);
+  const visibleRooms = useMemo<DisplayRoom[]>(() => {
+    const used = new Set(inventory.items.map((i) => i.room));
+    if (room !== 'all' && room !== UNASSIGNED) used.add(room);
+    return rooms.items.filter((r) => used.has(r['@id']));
+  }, [inventory.items, rooms.items, room]);
 
-  const categoriesShown = cat === 'all'
-    ? visibleCategories
-    : visibleCategories.filter((c) => c['@id'] === cat);
+  const hasUnassigned = useMemo(
+    () => inventory.items.some((i) => i.room === null),
+    [inventory.items],
+  );
+
+  const roomsShown = room === 'all' || room === UNASSIGNED
+    ? visibleRooms
+    : visibleRooms.filter((r) => r['@id'] === room);
+
+  // Un seul jeu de groupes plutôt qu'une boucle plus un bloc « Sans pièce »
+  // dupliqué : le rendu d'une section est identique dans les deux cas.
+  const groups = useMemo(() => {
+    const byRoom = roomsShown.map((r) => ({
+      key: r['@id'],
+      name: r.name,
+      icon: r.icon,
+      items: filtered.filter((i) => i.room === r['@id']),
+    }));
+
+    const showUnassigned = hasUnassigned && (room === 'all' || room === UNASSIGNED);
+    if (!showUnassigned) return byRoom;
+
+    // Toujours en dernier : ces articles attendent d'être rangés.
+    return [
+      ...byRoom,
+      {
+        key: UNASSIGNED,
+        name: 'Sans pièce',
+        icon: ROOM_FALLBACK_ICON,
+        items: filtered.filter((i) => i.room === null),
+      },
+    ];
+  }, [roomsShown, filtered, hasUnassigned, room]);
 
   function openNew() {
-    setModalInitial({ mode: 'create', defaultCategory: cat !== 'all' ? cat : undefined });
+    setModalInitial({
+      mode: 'create',
+      defaultRoom: room !== 'all' && room !== UNASSIGNED ? room : undefined,
+    });
     setModalOpen(true);
   }
 
@@ -103,7 +147,7 @@ export default function InventaireScreen() {
     state: InvState;
     location: string | null;
     note: string | null;
-    category: string;
+    room: string | null;
   }) {
     setActionError(null);
     try {
@@ -129,7 +173,7 @@ export default function InventaireScreen() {
   }
 
   async function retry() {
-    await Promise.all([inventory.fetchAll(), categories.fetchAll()]);
+    await Promise.all([inventory.fetchAll(), rooms.fetchAll()]);
   }
 
   const propertyLabel = activeProperty?.name ?? "Suivi d'inventaire";
@@ -155,7 +199,7 @@ export default function InventaireScreen() {
           <Card>
             <View style={styles.center}>
               <Text variant="small" color={colors.replace}>
-                {inventory.errorMessage ?? categories.errorMessage ?? 'Erreur de chargement.'}
+                {inventory.errorMessage ?? rooms.errorMessage ?? 'Erreur de chargement.'}
               </Text>
               <Button title="Réessayer" onPress={retry} style={{ marginTop: spacing.sm }} />
             </View>
@@ -205,16 +249,24 @@ export default function InventaireScreen() {
               showsHorizontalScrollIndicator={false}
               contentContainerStyle={styles.chipsRow}
             >
-              <Chip on={cat === 'all'} onPress={() => setCat('all')} label="Tout" />
-              {visibleCategories.map((c) => (
+              <Chip on={room === 'all'} onPress={() => setRoom('all')} label="Tout" />
+              {visibleRooms.map((r) => (
                 <Chip
-                  key={c['@id']}
-                  on={cat === c['@id']}
-                  onPress={() => setCat(c['@id'])}
-                  label={c.name}
-                  iconName={c.icon}
+                  key={r['@id']}
+                  on={room === r['@id']}
+                  onPress={() => setRoom(r['@id'])}
+                  label={r.name}
+                  iconName={r.icon}
                 />
               ))}
+              {hasUnassigned ? (
+                <Chip
+                  on={room === UNASSIGNED}
+                  onPress={() => setRoom(UNASSIGNED)}
+                  label="Sans pièce"
+                  iconName={ROOM_FALLBACK_ICON}
+                />
+              ) : null}
             </ScrollView>
 
             <ScrollView
@@ -235,14 +287,14 @@ export default function InventaireScreen() {
               ))}
             </ScrollView>
 
-            {categoriesShown.map((c) => {
-              const items = filtered.filter((i) => i.category === c['@id']);
+            {groups.map((g) => {
+              const items = g.items;
               if (!items.length) return null;
               return (
-                <View key={c['@id']} style={{ marginTop: spacing.md }}>
+                <View key={g.key} style={{ marginTop: spacing.md }}>
                   <View style={styles.catHead}>
-                    <Icon name={c.icon} size={16} color={accent.base} />
-                    <Text variant="h3" style={{ fontSize: 16 }}>{c.name}</Text>
+                    <Icon name={g.icon} size={16} color={accent.base} />
+                    <Text variant="h3" style={{ fontSize: 16 }}>{g.name}</Text>
                     <Text variant="mono" color={colors.ink3} style={{ marginLeft: 'auto' }}>
                       {items.length} réf.
                     </Text>
@@ -299,7 +351,7 @@ export default function InventaireScreen() {
         propertyName={isMulti ? activeProperty?.name : null}
         open={modalOpen}
         initial={modalInitial}
-        categories={categories.items}
+        rooms={rooms.items}
         canDelete={isAdmin && modalInitial?.mode === 'edit'}
         onClose={closeModal}
         onSubmit={onSubmit}
