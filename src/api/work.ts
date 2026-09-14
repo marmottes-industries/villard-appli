@@ -1,4 +1,5 @@
 import { apiClient } from './client';
+import type { ImageRef } from './images';
 
 export type WorkStatus = 'suggested' | 'planned' | 'in_progress' | 'done' | 'cancelled';
 export type WorkType = 'diy' | 'pro';
@@ -21,6 +22,7 @@ export interface Work {
   completedAt: string | null;
   estimatedCost: number | null;
   actualCost: number | null;
+  images: ImageRef[]; // lecture seule, cf. API.md §4.12
 }
 
 export interface WorkCreatePayload {
@@ -41,6 +43,7 @@ export type WorkUpdatePayload = Partial<Omit<WorkCreatePayload, 'property'>>;
 export const worksApi = {
   list: (property?: string | null) =>
     apiClient.get<Work[]>('/api/works', { params: property ? { property } : undefined }),
+  get: (id: number) => apiClient.get<Work>(`/api/works/${id}`),
   create: (payload: WorkCreatePayload) =>
     apiClient.post<Work>('/api/works', payload),
   update: (id: number, payload: WorkUpdatePayload) =>

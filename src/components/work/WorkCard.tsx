@@ -4,6 +4,7 @@ import { Card, Text, Avatar } from '@/src/components/ui';
 import { Icon } from '@/src/components/icons/Icon';
 import { colors, spacing, radii } from '@/src/theme';
 import type { Work } from '@/src/api/work';
+import { ImageStrip } from '@/src/components/images/ImageStrip';
 import type { DisplayUser } from '@/src/lib/occupants';
 import { TYPE_META, PRIORITY_META, useStatusMeta } from '@/src/lib/workMeta';
 
@@ -63,6 +64,8 @@ export function WorkCard({ work, author, canEdit, onEdit }: Props) {
               {work.description}
             </Text>
           ) : null}
+
+          <ImageStrip images={work.images} />
 
           <View style={styles.tags}>
             <View style={[styles.tag, { backgroundColor: status.bg }]}>

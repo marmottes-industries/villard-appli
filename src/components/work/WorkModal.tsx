@@ -31,6 +31,8 @@ import {
   TYPE_OPTIONS,
 } from '@/src/lib/workMeta';
 import type { DisplayRoom } from '@/src/stores/rooms';
+import { ImageAttachments } from '@/src/components/images/ImageAttachments';
+import type { ImageChanges, ImageRef, PendingImage } from '@/src/api/images';
 
 export type ModalInitial =
   | { mode: 'create' }
@@ -47,6 +49,7 @@ export type WorkSavePayload = {
   estimatedCost: number | null;
   actualCost: number | null;
   room: string | null;
+  images: ImageChanges;
 };
 
 type Props = {
@@ -94,12 +97,15 @@ export function WorkModal({
   const [estimatedCost, setEstimatedCost] = useState<string>('');
   const [actualCost, setActualCost] = useState<string>('');
   const [showPicker, setShowPicker] = useState(false);
+  const [newImages, setNewImages] = useState<PendingImage[]>([]);
+  const [removedImageIds, setRemovedImageIds] = useState<number[]>([]);
 
   const accent = useAccent();
   const statusMeta = useStatusMeta();
 
   const mode = initial?.mode ?? 'create';
   const editingId = initial?.mode === 'edit' ? initial.work.id : null;
+  const existingImages: ImageRef[] = initial?.mode === 'edit' ? initial.work.images : [];
 
   useEffect(() => {
     if (!open || !initial) return;
@@ -126,6 +132,8 @@ export function WorkModal({
       setRoom(null);
     }
     setShowPicker(false);
+    setNewImages([]);
+    setRemovedImageIds([]);
   }, [open, initial]);
 
   const localError = useMemo<string | null>(() => {
@@ -152,6 +160,7 @@ export function WorkModal({
       estimatedCost: normalizeCost(estimatedCost),
       actualCost: normalizeCost(actualCost),
       room,
+      images: { newImages, removedImageIds },
     });
   }
 
@@ -400,6 +409,16 @@ export function WorkModal({
               </Card>
             </View>
           </View>
+
+          <Text variant="eyebrow" style={styles.sectionLabel}>Photos · optionnel</Text>
+          <ImageAttachments
+            existing={existingImages}
+            newImages={newImages}
+            removedIds={removedImageIds}
+            onChangeNewImages={setNewImages}
+            onChangeRemovedIds={setRemovedImageIds}
+            disabled={submitting}
+          />
 
           {(errorMessage || localError) ? (
             <View style={styles.errorBox}>

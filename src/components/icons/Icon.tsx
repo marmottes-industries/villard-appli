@@ -8,7 +8,8 @@ export type IconName =
   | 'gear' | 'trash' | 'alert' | 'clock' | 'grid' | 'cols' | 'list' | 'arrow'
   | 'pin' | 'linen' | 'dish' | 'bath' | 'refresh' | 'edit' | 'logout' | 'menu'
   | 'mobile' | 'note' | 'sun' | 'tools' | 'home' | 'info' | 'door' | 'stairs'
-  | 'cloudSun' | 'cloud' | 'fog' | 'rain' | 'snow' | 'storm' | 'wind' | 'droplet';
+  | 'cloudSun' | 'cloud' | 'fog' | 'rain' | 'snow' | 'storm' | 'wind' | 'droplet'
+  | 'image' | 'camera';
 
 // Mapping vers @expo/vector-icons (style linear, stroke ~1.6 -> Feather).
 // Quelques entrées tombent sur MaterialCommunityIcons faute d'équivalent Feather.
@@ -64,6 +65,8 @@ const MAP: Record<IconName, Mapping> = {
   storm:    { lib: 'feather', name: 'cloud-lightning' },
   wind:     { lib: 'feather', name: 'wind' },
   droplet:  { lib: 'feather', name: 'droplet' },
+  image:    { lib: 'feather', name: 'image' },
+  camera:   { lib: 'feather', name: 'camera' },
 };
 
 type Props = {

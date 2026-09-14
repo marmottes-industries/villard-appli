@@ -58,7 +58,14 @@
       ],
       "expo-secure-store",
       "@react-native-community/datetimepicker",
-      "expo-notifications"
+      "expo-notifications",
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "Les Marmottes accède à vos photos pour les joindre aux notes et aux travaux.",
+          "cameraPermission": "Les Marmottes utilise l'appareil photo pour joindre des photos aux notes et aux travaux."
+        }
+      ]
     ],
     "experiments": {
       "typedRoutes": true,

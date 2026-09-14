@@ -11,7 +11,8 @@ import { useAuth } from '@/src/stores/auth';
 import { useProperties, usePropertyGate } from '@/src/stores/properties';
 import { PropertyEmptyState } from '@/src/components/PropertyEmptyState';
 import { resolveUser } from '@/src/lib/occupants';
-import { NoteModal, type ModalInitial } from '@/src/components/notes/NoteModal';
+import { NoteModal, type ModalInitial, type NoteSavePayload } from '@/src/components/notes/NoteModal';
+import { ImageStrip } from '@/src/components/images/ImageStrip';
 import type { Note } from '@/src/api/notes';
 
 export default function NotesScreen() {
@@ -30,6 +31,7 @@ export default function NotesScreen() {
 
   const [query, setQuery] = useState('');
   const [actionError, setActionError] = useState<string | null>(null);
+  const [submitting, setSubmitting] = useState(false);
   const [modalOpen, setModalOpen] = useState(false);
   const [modalInitial, setModalInitial] = useState<ModalInitial | null>(null);
 
@@ -60,10 +62,12 @@ export default function NotesScreen() {
   }
 
   function openNew() {
+    setActionError(null);
     setModalInitial({ mode: 'create' });
     setModalOpen(true);
   }
   function openEdit(n: Note) {
+    setActionError(null);
     setModalInitial({ mode: 'edit', note: n });
     setModalOpen(true);
   }
@@ -72,14 +76,21 @@ export default function NotesScreen() {
     setModalInitial(null);
   }
 
-  async function onSubmit(payload: { id: number | null; title: string; content: string }) {
+  async function onSubmit(payload: NoteSavePayload) {
     setActionError(null);
+    setSubmitting(true);
     try {
-      if (payload.id === null) await notes.create(payload);
-      else await notes.update(payload.id, payload);
+      const body = { title: payload.title, content: payload.content };
+      const { imageError } = payload.id === null
+        ? await notes.create(body, payload.images)
+        : await notes.update(payload.id, body, payload.images);
       closeModal();
+      // La note est enregistrée : un échec sur les photos se signale sans rouvrir la modale.
+      if (imageError) setActionError(`Note enregistrée. ${imageError}`);
     } catch (err) {
       setActionError(formatError(err));
+    } finally {
+      setSubmitting(false);
     }
   }
 
@@ -196,6 +207,11 @@ export default function NotesScreen() {
                           <Text variant="small" color={colors.ink2} style={{ marginTop: spacing.xs }}>
                             {n.content}
                           </Text>
+                          {n.images.length ? (
+                            <View style={{ marginTop: spacing.sm }}>
+                              <ImageStrip images={n.images} />
+                            </View>
+                          ) : null}
                         </View>
                       </Card>
                     </Pressable>
@@ -212,6 +228,8 @@ export default function NotesScreen() {
         open={modalOpen}
         initial={modalInitial}
         canDelete={canDeleteCurrent}
+        submitting={submitting}
+        errorMessage={modalOpen ? actionError : null}
         onClose={closeModal}
         onSubmit={onSubmit}
         onRemove={onRemove}

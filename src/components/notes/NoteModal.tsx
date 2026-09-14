@@ -6,11 +6,20 @@ import {
 import { Text, Card, Button } from '@/src/components/ui';
 import { Icon } from '@/src/components/icons/Icon';
 import { colors, spacing, radii } from '@/src/theme';
+import { ImageAttachments } from '@/src/components/images/ImageAttachments';
 import type { Note } from '@/src/api/notes';
+import type { ImageChanges, ImageRef, PendingImage } from '@/src/api/images';
 
 export type ModalInitial =
   | { mode: 'create' }
   | { mode: 'edit'; note: Note };
+
+export type NoteSavePayload = {
+  id: number | null;
+  title: string;
+  content: string;
+  images: ImageChanges;
+};
 
 type Props = {
   open: boolean;
@@ -21,7 +30,7 @@ type Props = {
   submitting?: boolean;
   errorMessage?: string | null;
   onClose: () => void;
-  onSubmit: (payload: { id: number | null; title: string; content: string }) => void;
+  onSubmit: (payload: NoteSavePayload) => void;
   onRemove?: (id: number) => void;
 };
 
@@ -31,12 +40,17 @@ export function NoteModal({
 }: Props) {
   const [title, setTitle] = useState('');
   const [content, setContent] = useState('');
+  const [newImages, setNewImages] = useState<PendingImage[]>([]);
+  const [removedImageIds, setRemovedImageIds] = useState<number[]>([]);
 
   const mode = initial?.mode ?? 'create';
   const editingId = initial?.mode === 'edit' ? initial.note.id : null;
+  const existingImages: ImageRef[] = initial?.mode === 'edit' ? initial.note.images : [];
 
   useEffect(() => {
     if (!open || !initial) return;
+    setNewImages([]);
+    setRemovedImageIds([]);
     if (initial.mode === 'create') {
       setTitle('');
       setContent('');
@@ -54,7 +68,12 @@ export function NoteModal({
 
   function submit() {
     if (localError) return;
-    onSubmit({ id: editingId, title: title.trim(), content: content.trim() });
+    onSubmit({
+      id: editingId,
+      title: title.trim(),
+      content: content.trim(),
+      images: { newImages, removedImageIds },
+    });
   }
 
   return (
@@ -113,6 +132,16 @@ export function NoteModal({
               style={[styles.input, { minHeight: 180 }]}
             />
           </Card>
+
+          <Text variant="eyebrow" style={styles.sectionLabel}>Photos</Text>
+          <ImageAttachments
+            existing={existingImages}
+            newImages={newImages}
+            removedIds={removedImageIds}
+            onChangeNewImages={setNewImages}
+            onChangeRemovedIds={setRemovedImageIds}
+            disabled={submitting}
+          />
 
           {(errorMessage || localError) ? (
             <View style={styles.errorBox}>

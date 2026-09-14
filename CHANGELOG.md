@@ -7,6 +7,20 @@ et ce projet suit le [Semantic Versioning](https://semver.org/lang/fr/).
 
 ## [Non publié]
 
+### Ajouté
+
+- **Photos sur les notes et les travaux** : jusqu'à 10 par élément, depuis la galerie ou l'appareil photo. Ajouts et
+  retraits restent en attente jusqu'à « Enregistrer » : fermer la modale n'envoie rien. Les miniatures des cartes
+  ouvrent une visionneuse plein écran.
+- Sur iOS, les photos HEIC sont converties en JPEG au moment du choix (le serveur ne lit pas le HEIC).
+- Si une photo échoue, la note ou le travail reste enregistré et un bandeau le signale.
+- La modale de note affiche désormais l'état d'envoi et les erreurs d'enregistrement.
+
+### Nécessite
+
+- **Nouveau build natif** : `expo-image-picker` est un module natif, pas de mise à jour OTA possible.
+- API avec `/api/images` (villard-api, prochaine version).
+
 ## [2.2.0]
 
 ### Modifié

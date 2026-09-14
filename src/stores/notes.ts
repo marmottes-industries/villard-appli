@@ -6,6 +6,7 @@ import {
   type NoteCreatePayload,
   type NoteUpdatePayload,
 } from '@/src/api/notes';
+import { applyImageChanges, type ImageChanges } from '@/src/api/images';
 import { useProperties } from '@/src/stores/properties';
 import type { AsyncState } from './occupations';
 
@@ -39,18 +40,37 @@ export function useNotes() {
     }
   }, [activePropertyIri]);
 
-  const create = useCallback(async (payload: NoteCreateInput) => {
+  /**
+   * Relit l'élément après envoi des images, pour récupérer leurs URLs signées.
+   * Un échec sur les images n'annule pas l'enregistrement : il est renvoyé
+   * dans `imageError` pour que l'écran le signale.
+   */
+  const syncImages = useCallback(async (item: Note, images?: ImageChanges): Promise<string | null> => {
+    if (!images || (!images.newImages.length && !images.removedImageIds.length)) return null;
+    const imageError = await applyImageChanges({ note: item['@id'] }, images);
+    try {
+      const { data } = await notesApi.get(item.id);
+      setItems((prev) => prev.map((n) => (n.id === item.id ? data : n)));
+    } catch {
+      // Sans gravité : la liste se remettra à jour au prochain chargement.
+    }
+    return imageError;
+  }, []);
+
+  const create = useCallback(async (payload: NoteCreateInput, images?: ImageChanges) => {
     if (!activePropertyIri) throw new Error('Aucun logement actif.');
     const { data } = await notesApi.create({ ...payload, property: activePropertyIri });
     setItems((prev) => [data, ...prev]);
-    return data;
-  }, [activePropertyIri]);
+    const imageError = await syncImages(data, images);
+    return { note: data, imageError };
+  }, [activePropertyIri, syncImages]);
 
-  const update = useCallback(async (id: number, payload: NoteUpdatePayload) => {
+  const update = useCallback(async (id: number, payload: NoteUpdatePayload, images?: ImageChanges) => {
     const { data } = await notesApi.update(id, payload);
     setItems((prev) => prev.map((n) => (n.id === id ? data : n)));
-    return data;
-  }, []);
+    const imageError = await syncImages(data, images);
+    return { note: data, imageError };
+  }, [syncImages]);
 
   const remove = useCallback(async (id: number) => {
     await notesApi.remove(id);

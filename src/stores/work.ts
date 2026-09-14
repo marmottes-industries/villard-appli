@@ -6,6 +6,7 @@ import {
   type WorkCreatePayload,
   type WorkUpdatePayload,
 } from '@/src/api/work';
+import { applyImageChanges, type ImageChanges } from '@/src/api/images';
 import { useProperties } from '@/src/stores/properties';
 import type { AsyncState } from './occupations';
 
@@ -39,18 +40,37 @@ export function useWork() {
     }
   }, [activePropertyIri]);
 
-  const create = useCallback(async (payload: WorkCreateInput) => {
+  /**
+   * Relit l'élément après envoi des images, pour récupérer leurs URLs signées.
+   * Un échec sur les images n'annule pas l'enregistrement : il est renvoyé
+   * dans `imageError` pour que l'écran le signale.
+   */
+  const syncImages = useCallback(async (item: Work, images?: ImageChanges): Promise<string | null> => {
+    if (!images || (!images.newImages.length && !images.removedImageIds.length)) return null;
+    const imageError = await applyImageChanges({ work: item['@id'] }, images);
+    try {
+      const { data } = await worksApi.get(item.id);
+      setItems((prev) => prev.map((w) => (w.id === item.id ? data : w)));
+    } catch {
+      // Sans gravité : la liste se remettra à jour au prochain chargement.
+    }
+    return imageError;
+  }, []);
+
+  const create = useCallback(async (payload: WorkCreateInput, images?: ImageChanges) => {
     if (!activePropertyIri) throw new Error('Aucun logement actif.');
     const { data } = await worksApi.create({ ...payload, property: activePropertyIri });
     setItems((prev) => [data, ...prev]);
-    return data;
-  }, [activePropertyIri]);
+    const imageError = await syncImages(data, images);
+    return { work: data, imageError };
+  }, [activePropertyIri, syncImages]);
 
-  const update = useCallback(async (id: number, payload: WorkUpdatePayload) => {
+  const update = useCallback(async (id: number, payload: WorkUpdatePayload, images?: ImageChanges) => {
     const { data } = await worksApi.update(id, payload);
     setItems((prev) => prev.map((w) => (w.id === id ? data : w)));
-    return data;
-  }, []);
+    const imageError = await syncImages(data, images);
+    return { work: data, imageError };
+  }, [syncImages]);
 
   const remove = useCallback(async (id: number) => {
     await worksApi.remove(id);

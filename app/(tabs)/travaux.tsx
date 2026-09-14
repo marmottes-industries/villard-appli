@@ -162,9 +162,12 @@ export default function TravauxScreen() {
         actualCost: payload.actualCost,
         room: payload.room,
       };
-      if (payload.id === null) await works.create(body);
-      else await works.update(payload.id, body);
+      const { imageError } = payload.id === null
+        ? await works.create(body, payload.images)
+        : await works.update(payload.id, body, payload.images);
       closeModal();
+      // Les travaux sont enregistrés : un échec sur les photos se signale sans rouvrir la modale.
+      if (imageError) setActionError(`Travaux enregistrés. ${imageError}`);
     } catch (err) {
       setActionError(formatError(err));
     } finally {
