@@ -55,11 +55,16 @@ jobs:
 
       - name: Resolve version
         id: version
+        # Un build de test reprend le numéro de la dernière release : l'app
+        # compare sa version à celle de l'API et se bloque si elle est trop basse.
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
           if [ "${GITHUB_REF_TYPE}" = "tag" ]; then
             VERSION="${GITHUB_REF_NAME#v}"
           else
-            VERSION="dev-${GITHUB_RUN_NUMBER}"
+            LATEST="$(gh release view --json tagName --jq .tagName)"
+            VERSION="${LATEST#v}-dev.${GITHUB_RUN_NUMBER}"
           fi
           echo "value=${VERSION}" >> "$GITHUB_OUTPUT"
           echo "Version: ${VERSION}"
