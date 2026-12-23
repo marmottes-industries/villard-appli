@@ -2,7 +2,7 @@
   "expo": {
     "name": "Les Marmottes",
     "slug": "les-marmottes",
-    "version": "1.4.0",
+    "version": "2.4.0",
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
     "scheme": "lesmarmottes",
