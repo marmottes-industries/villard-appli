@@ -7,6 +7,16 @@ et ce projet suit le [Semantic Versioning](https://semver.org/lang/fr/).
 
 ## [Non publié]
 
+### Sécurité
+
+- **L'APK est signé par une clé privée propre à l'app.** Les versions précédentes utilisaient la clé de debug
+  du gabarit React Native, publique : n'importe qui pouvait signer une fausse mise à jour.
+
+### Nécessite
+
+- **Désinstaller l'app avant d'installer cette version** : Android refuse une mise à jour signée par une autre clé.
+  Les données sont sur le serveur, il suffit de se reconnecter.
+
 ## [2.3.0] - 2026-09-15
 
 ### Ajouté

@@ -73,7 +73,8 @@ src/stores/     État par ressource (hooks + AsyncState) + AuthProvider
 src/components/ Composants UI et métier
 src/theme/      Thème statique (couleurs, espacements, typo)
 src/lib/        Utilitaires (storage, dates, versions)
-keystore/       Keystore de signature de l'APK release
+plugins/        Config plugin Expo (signature de l'APK release)
+scripts/        Outils ponctuels, dont la création de la clé de signature
 .github/        Workflow CI de release Android
 ```
 

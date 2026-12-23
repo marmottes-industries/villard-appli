@@ -14,11 +14,11 @@ Le workflow, sur un runner `ubuntu-latest` :
 
 1. installe les dépendances **sans les `devDependencies`** (`npm ci --omit=dev`) ;
 2. génère le projet natif Android (`npx expo prebuild`) ;
-3. remplace la keystore générée par `keystore/release.keystore` (signature
-   stable d'une version à l'autre) ;
+3. restaure le keystore de release depuis les secrets GitHub ;
 4. injecte `versionName` (depuis le tag) et `versionCode` (numéro de run) ;
 5. construit `assembleRelease` avec les options de taille (voir ci-dessous) ;
-6. publie la release avec l'APK `les-marmottes-X.Y.Z.apk`.
+6. vérifie que l'APK est signé par la bonne clé ;
+7. publie la release avec l'APK `les-marmottes-X.Y.Z.apk`.
 
 ## Options de taille de l'APK
 
@@ -68,17 +68,26 @@ par ABI) et ses polices.
 
 ## Signature de l'APK
 
-L'APK release est signée avec `keystore/release.keystore` (alias
-`androiddebugkey`, mot de passe `android` — la keystore de debug standard
-Android). C'est volontairement simple : aucun secret à configurer, et la
-signature reste identique d'une version à l'autre, donc les mises à jour
-s'installent par-dessus l'existant.
+L'APK est signé par une clé privée, absente du dépôt. Android refuse une mise à
+jour signée par une autre clé : **perdre le keystore ou son mot de passe oblige
+tous les utilisateurs à désinstaller l'app.** Gardez-en une sauvegarde hors de
+votre machine.
 
-> Ce n'est **pas** une signature de production sécurisée. Pour une diffusion
-> hors cadre familial (ou un passage sur le Play Store), générez une vraie
-> keystore et faites-la consommer par le workflow via un secret GitHub
-> (`base64 -d` de la keystore + variables de signature). Voir la
-> [doc React Native sur la signature](https://reactnative.dev/docs/signed-apk-android).
+| Nom (GitHub Actions) | Type | Contenu |
+| --- | --- | --- |
+| `ANDROID_KEYSTORE_BASE64` | Secret | Keystore encodé en base64 |
+| `ANDROID_KEYSTORE_PASSWORD` | Secret | Mot de passe du keystore et de la clé |
+| `RELEASE_CERT_SHA256` | Variable | Empreinte attendue du certificat |
+
+`scripts/setup-release-key.sh` crée la clé et renseigne ces trois valeurs. À
+lancer une seule fois.
+
+Le config plugin `plugins/with-release-signing.js` branche la clé sur le build.
+Le workflow compare ensuite l'empreinte de l'APK à `RELEASE_CERT_SHA256` et
+échoue si elle diffère.
+
+La même empreinte doit figurer dans `public/.well-known/assetlinks.json` du dépôt
+`villard-front`, sinon les liens vers le site ne s'ouvrent plus dans l'app.
 
 ## Configurer l'URL de l'API du build (optionnel)
 
@@ -94,7 +103,10 @@ Pour produire une APK en local sans CI :
 ```bash
 npm prune --omit=dev          # exclut expo-dev-client, comme en CI
 npx expo prebuild --platform android --no-install
-cp keystore/release.keystore android/app/debug.keystore
+# Sans ces trois variables, l'APK est signé par la clé de debug.
+export MARMOTTES_RELEASE_STORE_FILE="$HOME/.keystores/marmottes/marmottes-release.jks"
+export MARMOTTES_RELEASE_KEY_ALIAS=marmottes-release
+read -rs MARMOTTES_RELEASE_STORE_PASSWORD && export MARMOTTES_RELEASE_STORE_PASSWORD
 cd android && ./gradlew assembleRelease \
   -PreactNativeArchitectures=arm64-v8a \
   -Pandroid.enableMinifyInReleaseBuilds=true \
